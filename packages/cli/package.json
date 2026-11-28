@@ -1,6 +1,6 @@
 {
 	"name": "cf",
-	"version": "1.0.0-rc.5",
+	"version": "1.0.0-rc.6",
 	"description": "The Cloudflare CLI",
 	"keywords": [
 		"ai",
@@ -113,7 +113,7 @@
 		"yargs": "18.2.0"
 	},
 	"config": {
-		"openApiVersion": "2f687dad103baa5342ddd1532a2463c5f268f37d"
+		"openApiVersion": "f8df9d23e7fdf81d353c7e8f7e6deb56bb675c35"
 	},
 	"engines": {
 		"node": "^22.23.0 || ^24.22.0 || ^26.12.0"

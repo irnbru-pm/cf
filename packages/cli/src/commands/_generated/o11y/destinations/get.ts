@@ -1,9 +1,9 @@
-import operation from "../../_operations/zero-trust/risk-scoring/get.js";
+import operation from "../../_operations/o11y/destinations/get.js";
 import type { CommonYargsOptions, InferArgs } from "#lib/cli-types.js";
 import type { ArgClassification } from "#lib/telemetry/index.js";
 /**
  * get command
- * @generated from apis/overlays/zero-trust.ts
+ * @generated from apis/overlays/o11y.ts
  */
 import type { Argv, CommandModule } from "yargs";
 import {
@@ -20,11 +20,11 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 zero-trust risk-scoring get <user-id>\n\nRetrieves the detailed risk score breakdown for a specific user, including contributing factors."
+			"$0 o11y destinations get <slug>\n\nGet a Workers Observability Telemetry Destination."
 		)
-		.positional("user-id", {
+		.positional("slug", {
 			type: "string",
-			description: "User ID",
+			description: "The destination's slug, which is its name.",
 			demandOption: true,
 		})
 		.option("dry-run", {
@@ -37,13 +37,13 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 type Args = InferArgs<typeof builder>;
 
 const command: CommandModule<CommonYargsOptions, Args> = {
-	command: "get <user-id>",
-	describe: "Get risk event/score information for a specific user",
+	command: "get <slug>",
+	describe: "Get Destination",
 	builder,
 	handler: async (argv): Promise<void> =>
 		runWithTelemetry(
 			{
-				command: "zero-trust risk-scoring get",
+				command: "o11y destinations get",
 				classification: {
 					safeFlags: ["dry-run"],
 				} satisfies ArgClassification<Args>,
@@ -53,10 +53,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
 					formatDryRun({
-						command: "cf zero-trust risk-scoring get",
+						command: "cf o11y destinations get",
 						method: "GET",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/zt_risk_scoring/${argv["user-id"] == null ? "<user-id>" : encodeURIComponent(String(argv["user-id"]))}`,
-						pathParams: { "user-id": String(argv["user-id"] ?? "") },
+						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/workers/observability/destinations/${argv["slug"] == null ? "<slug>" : encodeURIComponent(String(argv["slug"]))}`,
+						pathParams: { slug: String(argv["slug"] ?? "") },
 						bodyKind: "none",
 					});
 					return;
@@ -66,10 +66,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				argv.accountId = accountId;
 
 				const result = await withProgress(`Loading`, async () =>
-					client.send(operation, {
-						account_id: accountId,
-						user_id: argv["user-id"],
-					})
+					client.send(operation, { account_id: accountId, slug: argv["slug"] })
 				);
 				formatOutput(result, { successLabel: `Loaded` });
 			}

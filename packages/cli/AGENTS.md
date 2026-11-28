@@ -106,6 +106,12 @@ work. Its callback must finish, restoring the file values, before the child is
 started. Do not suppress normal inheritance of values that were already
 exported in the invoking environment.
 
+Commands that consume Build Output load dotenv values with
+`withBuildOutputDotEnv()` from `src/lib/build-output-dotenv.ts`. It reads the
+output first and loads the files for the mode the output recorded, so deploys
+read the same `.env.<mode>` files as the build. Callers must reject the
+`--local` flag and validate `--mode` against the recorded mode.
+
 Tests for these commands must show both sides of the boundary: file values are
 available to the parent where required and sensitive file values are absent
 when the child process starts. Update the exclusion tests whenever a command
@@ -164,6 +170,13 @@ cf resolves account parameters itself.
 
 - Account: `--temporary-account` → `CLOUDFLARE_ACCOUNT_ID` → project
   `cloudflare.config.ts` → workers-auth selection.
+- Build Output deploy account and compliance region: the recorded
+  `accountId` / `complianceRegion` → `CLOUDFLARE_ACCOUNT_ID` /
+  `CLOUDFLARE_COMPLIANCE_REGION` → workers-auth selection / `public`. A
+  variable that differs from a recorded setting is an error that names the
+  dotenv file that set it, rather than either value silently winning. List
+  new Build Output settings in `SETTING_ENV_VARIABLES`
+  (`src/lib/build-output.ts`).
 - Compliance region: `CLOUDFLARE_COMPLIANCE_REGION` → project
   `cloudflare.config.ts` → `public`.
 - Zone: positional value → `--zone` → `CLOUDFLARE_ZONE_ID`.
