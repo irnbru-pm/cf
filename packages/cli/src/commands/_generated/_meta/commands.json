@@ -4113,6 +4113,128 @@
 			"hideCommand": false
 		},
 		{
+			"command": "cf accounts transformations workers delete",
+			"name": "delete",
+			"fullPath": ["accounts", "transformations", "workers", "delete"],
+			"description": "Removes the Worker's `/cdn-cgi/image/` URL transformations setting, so the zone-level Image Transformations settings apply again.",
+			"summary": "Delete Image Transformations setting for a Worker",
+			"usage": "cf accounts transformations workers delete <script-name>",
+			"arguments": [
+				{
+					"name": "script-name",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Name of the Worker script."
+				}
+			],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "force",
+					"type": "boolean",
+					"alias": "f",
+					"required": false,
+					"description": "Skip confirmation (useful in scripts and CI)",
+					"default": false
+				}
+			],
+			"category": "delete",
+			"hasRequestBody": false,
+			"httpMethod": "DELETE",
+			"apiPath": "/accounts/{account_id}/settings/transformations/workers/{script_name}",
+			"operationId": "accounts.transformations.workers.delete",
+			"hideCommand": false
+		},
+		{
+			"command": "cf accounts transformations workers get",
+			"name": "get",
+			"fullPath": ["accounts", "transformations", "workers", "get"],
+			"description": "Returns the `/cdn-cgi/image/` URL transformations setting for requests served by a Worker. The result is `null` when the Worker has no setting of its own, in which case the zone-level Image Transformations settings apply.",
+			"summary": "Get Image Transformations setting for a Worker",
+			"usage": "cf accounts transformations workers get <script-name>",
+			"arguments": [
+				{
+					"name": "script-name",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Name of the Worker script."
+				}
+			],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/settings/transformations/workers/{script_name}",
+			"operationId": "accounts.transformations.workers.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf accounts transformations workers update",
+			"name": "update",
+			"fullPath": ["accounts", "transformations", "workers", "update"],
+			"description": "Sets the `/cdn-cgi/image/` URL transformations setting for requests served by a Worker. This overrides the zone-level Image Transformations and Allowed Origins settings for requests handled by the Worker.",
+			"summary": "Set Image Transformations setting for a Worker",
+			"usage": "cf accounts transformations workers update <script-name> [options]",
+			"arguments": [
+				{
+					"name": "script-name",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Name of the Worker script."
+				}
+			],
+			"options": [
+				{
+					"name": "allowed-origins",
+					"type": "string",
+					"required": false,
+					"description": "Origins that source images may be fetched from, without a protocol, e.g. `images.example.com`,\n`*.example.com` or `images.example.com/uploads/`. When set, only these origins are allowed, so\ninclude the Worker's own hostname if it serves the images. Omit to allow only images from the\nzone of the request. Use `[\"*\"]` to allow any origin. Ignored when `enabled` is `false`.\n"
+				},
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": true,
+					"description": "Whether URL transformations are enabled for the Worker. Set to `false` to disable them,\noverriding the zone-level setting.\n"
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PUT",
+			"apiPath": "/accounts/{account_id}/settings/transformations/workers/{script_name}",
+			"operationId": "accounts.transformations.workers.update",
+			"hideCommand": false
+		},
+		{
 			"command": "cf accounts update",
 			"name": "update",
 			"fullPath": ["accounts", "update"],
@@ -11123,6 +11245,13 @@
 					"enum": ["all", "sitemaps", "links"]
 				},
 				{
+					"name": "source-params-web-crawler-parse-options-browser-rendering-wait-until",
+					"type": "string",
+					"required": false,
+					"description": "Page load event Browser Rendering waits for before capturing content. Defaults to `networkidle2` when omitted. Use `load` or `domcontentloaded` for pages that keep network connections open and never reach network idle. Ignored when `use_browser_rendering` is false.",
+					"enum": ["load", "domcontentloaded", "networkidle0", "networkidle2"]
+				},
+				{
 					"name": "source-params-web-crawler-parse-options-content-selector",
 					"type": "string",
 					"required": false,
@@ -13770,6 +13899,13 @@
 					"enum": ["all", "sitemaps", "links"]
 				},
 				{
+					"name": "source-params-web-crawler-parse-options-browser-rendering-wait-until",
+					"type": "string",
+					"required": false,
+					"description": "Page load event Browser Rendering waits for before capturing content. Defaults to `networkidle2` when omitted. Use `load` or `domcontentloaded` for pages that keep network connections open and never reach network idle. Ignored when `use_browser_rendering` is false.",
+					"enum": ["load", "domcontentloaded", "networkidle0", "networkidle2"]
+				},
+				{
 					"name": "source-params-web-crawler-parse-options-content-selector",
 					"type": "string",
 					"required": false,
@@ -14565,6 +14701,30 @@
 					"description": "Usage depends on specific alert type"
 				},
 				{
+					"name": "filters-alert-trigger-preferences-long-window",
+					"type": "string",
+					"required": false,
+					"description": "Usage depends on specific alert type. Takes at most one value, a duration such as `4h`. custom_analytics requires it when alert_trigger_preferences is slo, zscore_spike, zscore_drop or zscore_spike_and_drop. There it must be at most 24h, and for the z-score types at least six times alert_trigger_preferences_short_window."
+				},
+				{
+					"name": "filters-alert-trigger-preferences-minimum-threshold",
+					"type": "string",
+					"required": false,
+					"description": "Usage depends on specific alert type. Takes at most one value, a number as a string."
+				},
+				{
+					"name": "filters-alert-trigger-preferences-operator",
+					"type": "string",
+					"required": false,
+					"description": "Used for configuring custom_analytics, which requires it. Takes exactly one value, the operator that compares the result with alert_trigger_preferences_value. It must be `<` unless alert_trigger_preferences is threshold."
+				},
+				{
+					"name": "filters-alert-trigger-preferences-short-window",
+					"type": "string",
+					"required": false,
+					"description": "Usage depends on specific alert type. Takes at most one value, a duration such as `5m`. custom_analytics requires it, and it must be at least 1m there. queues_lag_alert requires it, at least 5m."
+				},
+				{
 					"name": "filters-alert-trigger-preferences-value",
 					"type": "string",
 					"required": false,
@@ -14605,6 +14765,12 @@
 					"type": "string",
 					"required": false,
 					"description": "Usage depends on specific alert type"
+				},
+				{
+					"name": "filters-execution-interval",
+					"type": "string",
+					"required": false,
+					"description": "Used for configuring custom_analytics when source is sql_api. Other sources reject it. Takes at most one value, how often the query runs, as a duration in whole seconds such as `5m`. It can't be shorter than the minimum for the query, which is 1m, or 10m for Log Explorer datasets. If it's omitted, the API sets it to that minimum."
 				},
 				{
 					"name": "filters-group-by",
@@ -14737,6 +14903,12 @@
 					"type": "string",
 					"required": false,
 					"description": "Usage depends on specific alert type"
+				},
+				{
+					"name": "filters-source",
+					"type": "string",
+					"required": false,
+					"description": "Used for configuring custom_analytics, which requires it. Takes exactly one value, the dataset the alert queries."
 				},
 				{
 					"name": "filters-status",
@@ -15272,6 +15444,30 @@
 					"description": "Usage depends on specific alert type"
 				},
 				{
+					"name": "filters-alert-trigger-preferences-long-window",
+					"type": "string",
+					"required": false,
+					"description": "Usage depends on specific alert type. Takes at most one value, a duration such as `4h`. custom_analytics requires it when alert_trigger_preferences is slo, zscore_spike, zscore_drop or zscore_spike_and_drop. There it must be at most 24h, and for the z-score types at least six times alert_trigger_preferences_short_window."
+				},
+				{
+					"name": "filters-alert-trigger-preferences-minimum-threshold",
+					"type": "string",
+					"required": false,
+					"description": "Usage depends on specific alert type. Takes at most one value, a number as a string."
+				},
+				{
+					"name": "filters-alert-trigger-preferences-operator",
+					"type": "string",
+					"required": false,
+					"description": "Used for configuring custom_analytics, which requires it. Takes exactly one value, the operator that compares the result with alert_trigger_preferences_value. It must be `<` unless alert_trigger_preferences is threshold."
+				},
+				{
+					"name": "filters-alert-trigger-preferences-short-window",
+					"type": "string",
+					"required": false,
+					"description": "Usage depends on specific alert type. Takes at most one value, a duration such as `5m`. custom_analytics requires it, and it must be at least 1m there. queues_lag_alert requires it, at least 5m."
+				},
+				{
 					"name": "filters-alert-trigger-preferences-value",
 					"type": "string",
 					"required": false,
@@ -15312,6 +15508,12 @@
 					"type": "string",
 					"required": false,
 					"description": "Usage depends on specific alert type"
+				},
+				{
+					"name": "filters-execution-interval",
+					"type": "string",
+					"required": false,
+					"description": "Used for configuring custom_analytics when source is sql_api. Other sources reject it. Takes at most one value, how often the query runs, as a duration in whole seconds such as `5m`. It can't be shorter than the minimum for the query, which is 1m, or 10m for Log Explorer datasets. If it's omitted, the API sets it to that minimum."
 				},
 				{
 					"name": "filters-group-by",
@@ -15444,6 +15646,12 @@
 					"type": "string",
 					"required": false,
 					"description": "Usage depends on specific alert type"
+				},
+				{
+					"name": "filters-source",
+					"type": "string",
+					"required": false,
+					"description": "Used for configuring custom_analytics, which requires it. Takes exactly one value, the dataset the alert queries."
 				},
 				{
 					"name": "filters-status",
@@ -42310,6 +42518,13 @@
 			],
 			"options": [
 				{
+					"name": "install",
+					"type": "boolean",
+					"required": false,
+					"description": "Write the script to cf's config directory for your shell rc to source, instead of printing it",
+					"default": false
+				},
+				{
 					"name": "dry-run",
 					"type": "boolean",
 					"required": false,
@@ -47954,7 +48169,7 @@
 			"command": "cf dns records import",
 			"name": "import",
 			"fullPath": ["dns", "records", "import"],
-			"description": "You can upload your [BIND config](https://en.wikipedia.org/wiki/Zone_file \"Zone file\") through this endpoint. It assumes that cURL is called from a location with bind_config.txt (valid BIND config) present. See [the documentation](https://developers.cloudflare.com/dns/manage-dns-records/how-to/import-and-export/ \"Import and export records\") for more information.",
+			"description": "You can upload your [BIND config](https://en.wikipedia.org/wiki/Zone_file \"Zone file\") through this endpoint. It assumes that cURL is called from a location with bind_config.txt (valid BIND config) present. Each import accepts zone files up to 32 MiB and parses at most the zone or account record quota plus a small buffer for skipped records, including records expanded by `$GENERATE` directives, which may expand to at most 1,000,000 records in total. Up to 1,000 warning or error messages are returned per import, followed by a warning with the number of messages left out, if any. See [the documentation](https://developers.cloudflare.com/dns/manage-dns-records/how-to/import-and-export/ \"Import and export records\") for more information.",
 			"summary": "Import DNS Records",
 			"usage": "cf dns records import",
 			"arguments": [],
@@ -51154,7 +51369,7 @@
 					"name": "matchers",
 					"type": "string",
 					"required": true,
-					"description": "Matching patterns to forward to your actions. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"type\": \"all\" | \"literal\", \"field\"?: \"to\", \"value\"?: string}]. ? marks optional keys."
+					"description": "Matching patterns to forward to your actions. Creating or updating a rule requires exactly one matcher. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"type\": \"all\" | \"literal\", \"field\"?: \"to\", \"value\"?: string}]. ? marks optional keys."
 				},
 				{
 					"name": "name",
@@ -51400,7 +51615,7 @@
 					"name": "matchers",
 					"type": "string",
 					"required": true,
-					"description": "Matching patterns to forward to your actions. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"type\": \"all\" | \"literal\", \"field\"?: \"to\", \"value\"?: string}]. ? marks optional keys."
+					"description": "Matching patterns to forward to your actions. Creating or updating a rule requires exactly one matcher. Provide as a JSON array of objects or @path/to/file.json. Shape: [{\"type\": \"all\" | \"literal\", \"field\"?: \"to\", \"value\"?: string}]. ? marks optional keys."
 				},
 				{
 					"name": "name",
@@ -82792,6 +83007,114 @@
 			"httpMethod": "GET",
 			"apiPath": "/accounts/{account_id}/cni/slots",
 			"operationId": "network-interconnects.slots.list",
+			"hideCommand": false
+		},
+		{
+			"command": "cf network-quality settings get",
+			"name": "get",
+			"fullPath": ["network-quality", "settings", "get"],
+			"description": "Returns Network Quality Test settings for an account.",
+			"summary": "Get account Network Quality Test settings",
+			"usage": "cf network-quality settings get",
+			"arguments": [],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/networkquality/settings",
+			"operationId": "network-quality.settings.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf network-quality settings update",
+			"name": "update",
+			"fullPath": ["network-quality", "settings", "update"],
+			"description": "Updates Network Quality Test settings for an account.",
+			"summary": "Update account Network Quality Test settings",
+			"usage": "cf network-quality settings update [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": true,
+					"description": "The enabled field"
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PUT",
+			"apiPath": "/accounts/{account_id}/networkquality/settings",
+			"operationId": "network-quality.settings.update",
+			"hideCommand": false
+		},
+		{
+			"command": "cf network-quality tokens create",
+			"name": "create",
+			"fullPath": ["network-quality", "tokens", "create"],
+			"description": "Issues an authorization token for a Network Quality Test client.",
+			"summary": "Create a Network Quality Test authorization token",
+			"usage": "cf network-quality tokens create [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "bytes",
+					"type": "number",
+					"required": true,
+					"description": "Customer-defined byte budget signed into the token for downstream enforcement and billing"
+				},
+				{
+					"name": "eyeball-id",
+					"type": "string",
+					"required": true,
+					"description": "The eyeball_id field"
+				},
+				{
+					"name": "source-ips",
+					"type": "string",
+					"required": false,
+					"description": "The source_ips field"
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "create",
+			"hasRequestBody": true,
+			"httpMethod": "POST",
+			"apiPath": "/accounts/{account_id}/networkquality/token",
+			"operationId": "network-quality.tokens.create",
 			"hideCommand": false
 		},
 		{
@@ -115959,7 +116282,7 @@
 			"command": "cf realtime kit recordings control",
 			"name": "control",
 			"fullPath": ["realtime", "kit", "recordings", "control"],
-			"description": "Pause/Resume/Stop a given recording ID. **Note:** A recording can stay paused for a maximum of 12 hours. After that, it automatically resumes and finishes.",
+			"description": "Pause/Resume/Stop a given recording ID. A recording can stay paused for a maximum of 12 hours. After that, it automatically resumes and finishes.",
 			"summary": "Pause/Resume/Stop recording",
 			"usage": "cf realtime kit recordings control <recording-id> [options]",
 			"arguments": [
@@ -137140,6 +137463,38 @@
 			"httpMethod": "DELETE",
 			"apiPath": "/user/subscriptions/{identifier}",
 			"operationId": "user.subscriptions.delete",
+			"hideCommand": false
+		},
+		{
+			"command": "cf user subscriptions get",
+			"name": "get",
+			"fullPath": ["user", "subscriptions", "get"],
+			"description": "Gets a user's subscription by identifier.",
+			"summary": "Get User Subscription",
+			"usage": "cf user subscriptions get <identifier>",
+			"arguments": [
+				{
+					"name": "identifier",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "Subscription identifier tag."
+				}
+			],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/user/subscriptions/{identifier}",
+			"operationId": "user.subscriptions.get",
 			"hideCommand": false
 		},
 		{
@@ -170123,6 +170478,382 @@
 			"hideCommand": false
 		},
 		{
+			"command": "cf zero-trust risk-scoring behaviours get",
+			"name": "get",
+			"fullPath": ["zero-trust", "risk-scoring", "behaviours", "get"],
+			"description": "Gets all risk behaviors for an account and their configuration. The response omits a disabled behavior when the account does not have the gates or entitlements for that behavior.",
+			"summary": "Get all behaviors and associated configuration",
+			"usage": "cf zero-trust risk-scoring behaviours get",
+			"arguments": [],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/zt_risk_scoring/behaviors",
+			"operationId": "zero-trust.risk-scoring.behaviours.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf zero-trust risk-scoring behaviours high-dlp get",
+			"name": "get",
+			"fullPath": [
+				"zero-trust",
+				"risk-scoring",
+				"behaviours",
+				"high-dlp",
+				"get"
+			],
+			"description": "Gets the high_dlp risk behavior and its DLP configuration. Returns 404 when the behavior is disabled and the account does not have the gates or entitlements for it.",
+			"summary": "Get the high_dlp risk behavior",
+			"usage": "cf zero-trust risk-scoring behaviours high-dlp get",
+			"arguments": [],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/zt_risk_scoring/behaviors/high_dlp",
+			"operationId": "zero-trust.risk-scoring.behaviours.high-dlp.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf zero-trust risk-scoring behaviours high-dlp update",
+			"name": "update",
+			"fullPath": [
+				"zero-trust",
+				"risk-scoring",
+				"behaviours",
+				"high-dlp",
+				"update"
+			],
+			"description": "Updates the high_dlp risk behavior and its DLP configuration. Returns 404 when the account does not have the gates or entitlements for the behavior.",
+			"summary": "Update the high_dlp risk behavior",
+			"usage": "cf zero-trust risk-scoring behaviours high-dlp update [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "dlp-config-duration-secs",
+					"type": "number",
+					"required": false,
+					"description": "Rolling window in seconds, from 60 to 172800."
+				},
+				{
+					"name": "dlp-config-hits",
+					"type": "number",
+					"required": false,
+					"description": "Number of DLP policy matches that triggers the behavior."
+				},
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": true,
+					"description": "Whether the behavior counts toward the risk score."
+				},
+				{
+					"name": "points",
+					"type": "number",
+					"required": false,
+					"description": "Risk score points of the behavior. A null value is the same as an omitted value."
+				},
+				{
+					"name": "risk-level",
+					"type": "string",
+					"required": false,
+					"description": "Risk level of a behavior or an event.",
+					"enum": ["info", "low", "medium", "high"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PUT",
+			"apiPath": "/accounts/{account_id}/zt_risk_scoring/behaviors/high_dlp",
+			"operationId": "zero-trust.risk-scoring.behaviours.high-dlp.update",
+			"hideCommand": false
+		},
+		{
+			"command": "cf zero-trust risk-scoring behaviours single get",
+			"name": "get",
+			"fullPath": ["zero-trust", "risk-scoring", "behaviours", "single", "get"],
+			"description": "Gets one risk behavior that has no additional configuration. Returns 404 when the behavior is disabled and the account does not have the gates or entitlements for it.",
+			"summary": "Get a risk behavior",
+			"usage": "cf zero-trust risk-scoring behaviours single get <behavior-id>",
+			"arguments": [
+				{
+					"name": "behavior-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "ID of a risk behavior that has no additional configuration."
+				}
+			],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/zt_risk_scoring/behaviors/{behavior_id}",
+			"operationId": "zero-trust.risk-scoring.behaviours.single.get",
+			"hideCommand": false
+		},
+		{
+			"command": "cf zero-trust risk-scoring behaviours single update",
+			"name": "update",
+			"fullPath": [
+				"zero-trust",
+				"risk-scoring",
+				"behaviours",
+				"single",
+				"update"
+			],
+			"description": "Updates one risk behavior that has no additional configuration. Returns 404 when the account does not have the gates or entitlements for the behavior.",
+			"summary": "Update a risk behavior",
+			"usage": "cf zero-trust risk-scoring behaviours single update <behavior-id> [options]",
+			"arguments": [
+				{
+					"name": "behavior-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "ID of a risk behavior that has no additional configuration."
+				}
+			],
+			"options": [
+				{
+					"name": "enabled",
+					"type": "boolean",
+					"required": true,
+					"description": "Whether the behavior counts toward the risk score."
+				},
+				{
+					"name": "points",
+					"type": "number",
+					"required": false,
+					"description": "Risk score points of the behavior. A null value is the same as an omitted value."
+				},
+				{
+					"name": "risk-level",
+					"type": "string",
+					"required": false,
+					"description": "Risk level of a behavior or an event.",
+					"enum": ["info", "low", "medium", "high"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PUT",
+			"apiPath": "/accounts/{account_id}/zt_risk_scoring/behaviors/{behavior_id}",
+			"operationId": "zero-trust.risk-scoring.behaviours.single.update",
+			"hideCommand": false
+		},
+		{
+			"command": "cf zero-trust risk-scoring behaviours update",
+			"name": "update",
+			"fullPath": ["zero-trust", "risk-scoring", "behaviours", "update"],
+			"description": "Updates the configuration of one or more risk behaviors for an account. The server skips an unknown behavior, and a behavior that the account does not have the gates or entitlements for. The response contains all behaviors for the account.",
+			"summary": "Update configuration for risk behaviors",
+			"usage": "cf zero-trust risk-scoring behaviours update [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "behaviors",
+					"type": "string",
+					"required": true,
+					"description": "Settings for each behavior to update, keyed by behavior ID. Provide as a JSON object or @path/to/file.json. Shape: {\"<key>\": {...}}."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "body",
+					"type": "string",
+					"required": false,
+					"description": "Raw JSON request body (bypasses individual flags)"
+				}
+			],
+			"category": "update",
+			"hasRequestBody": true,
+			"httpMethod": "PUT",
+			"apiPath": "/accounts/{account_id}/zt_risk_scoring/behaviors",
+			"operationId": "zero-trust.risk-scoring.behaviours.update",
+			"hideCommand": false
+		},
+		{
+			"command": "cf zero-trust risk-scoring event-clusters list",
+			"name": "list",
+			"fullPath": ["zero-trust", "risk-scoring", "event-clusters", "list"],
+			"description": "Lists the risk events of one user, grouped by calendar day in the requested time zone. Each cluster contains at most 25 events, oldest first. The time range is at most 30 days. The server reads risk events from at most 180 days before the current time. Returns 404 when the request reaches a server outside of the configured region of the account.",
+			"summary": "List risk event clusters for a specific user",
+			"usage": "cf zero-trust risk-scoring event-clusters list [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "user-id",
+					"type": "string",
+					"required": true,
+					"description": "User ID (UUID v4)."
+				},
+				{
+					"name": "timestamp-between",
+					"type": "string",
+					"required": false,
+					"description": "Time range as <start_seconds>:<end_seconds> in Unix epoch seconds. The default is the last\n7 days. The server returns 400 when the range is longer than 30 days."
+				},
+				{
+					"name": "time-zone",
+					"type": "string",
+					"required": false,
+					"description": "IANA time zone name that sets the calendar day of each cluster."
+				},
+				{
+					"name": "page",
+					"type": "number",
+					"required": false,
+					"description": "Page number, starting at 1."
+				},
+				{
+					"name": "per-page",
+					"type": "number",
+					"required": false,
+					"description": "Number of clusters per page. The server uses 10 for a larger value."
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/zt_risk_scoring/{user_id}/event_clusters",
+			"operationId": "zero-trust.risk-scoring.event-clusters.list",
+			"hideCommand": false
+		},
+		{
+			"command": "cf zero-trust risk-scoring get",
+			"name": "get",
+			"fullPath": ["zero-trust", "risk-scoring", "get"],
+			"description": "Gets the risk level, the last reset time, and the risk events of one user. The server reads risk events from at most 180 days before the current time, and after the last reset of the user. Returns 404 when the request reaches a server outside of the configured region of the account.",
+			"summary": "Get risk event/score information for a specific user",
+			"usage": "cf zero-trust risk-scoring get <user-id> [options]",
+			"arguments": [
+				{
+					"name": "user-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "User ID (UUID v4)."
+				}
+			],
+			"options": [
+				{
+					"name": "timestamp-between",
+					"type": "string",
+					"required": false,
+					"description": "Time range as <start_seconds>:<end_seconds> in Unix epoch seconds. The start must be before\nthe end."
+				},
+				{
+					"name": "time-zone",
+					"type": "string",
+					"required": false,
+					"description": "IANA time zone name. The server validates the value. The value does not change the response."
+				},
+				{
+					"name": "page",
+					"type": "number",
+					"required": false,
+					"description": "Page number, starting at 1."
+				},
+				{
+					"name": "per-page",
+					"type": "number",
+					"required": false,
+					"description": "Number of results per page. The server uses 100 for a larger value."
+				},
+				{
+					"name": "order-by",
+					"type": "string",
+					"required": false,
+					"description": "Field to sort the events by.",
+					"enum": ["timestamp", "risk_level"]
+				},
+				{
+					"name": "direction",
+					"type": "string",
+					"required": false,
+					"description": "Sort direction.",
+					"enum": ["asc", "desc"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/zt_risk_scoring/{user_id}",
+			"operationId": "zero-trust.risk-scoring.get",
+			"hideCommand": false
+		},
+		{
 			"command": "cf zero-trust risk-scoring integrations create",
 			"name": "create",
 			"fullPath": ["zero-trust", "risk-scoring", "integrations", "create"],
@@ -170359,6 +171090,96 @@
 			"httpMethod": "PUT",
 			"apiPath": "/accounts/{account_id}/zt_risk_scoring/integrations/{integration_id}",
 			"operationId": "zero-trust.risk-scoring.integrations.update",
+			"hideCommand": false
+		},
+		{
+			"command": "cf zero-trust risk-scoring reset",
+			"name": "reset",
+			"fullPath": ["zero-trust", "risk-scoring", "reset"],
+			"description": "Resets the risk score of one user. Risk events before the reset do not count toward the score of the user.",
+			"summary": "Clear the risk score for a particular user",
+			"usage": "cf zero-trust risk-scoring reset <user-id>",
+			"arguments": [
+				{
+					"name": "user-id",
+					"position": 0,
+					"type": "string",
+					"required": true,
+					"description": "User ID (UUID v4)."
+				}
+			],
+			"options": [
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				},
+				{
+					"name": "force",
+					"type": "boolean",
+					"alias": "f",
+					"required": false,
+					"description": "Skip confirmation (useful in scripts and CI)",
+					"default": false
+				}
+			],
+			"category": "action",
+			"hasRequestBody": false,
+			"httpMethod": "POST",
+			"apiPath": "/accounts/{account_id}/zt_risk_scoring/{user_id}/reset",
+			"operationId": "zero-trust.risk-scoring.reset",
+			"hideCommand": false
+		},
+		{
+			"command": "cf zero-trust risk-scoring summary get",
+			"name": "get",
+			"fullPath": ["zero-trust", "risk-scoring", "summary", "get"],
+			"description": "Gets the users in an account that have risk events, with the highest risk level, the event count, and the time of the last event for each user. The server reads risk events from at most 180 days before the current time, and after the last reset of each user. Returns 404 when the request reaches a server outside of the configured region of the account.",
+			"summary": "Get risk score info for all users in the account",
+			"usage": "cf zero-trust risk-scoring summary get [options]",
+			"arguments": [],
+			"options": [
+				{
+					"name": "page",
+					"type": "number",
+					"required": false,
+					"description": "Page number, starting at 1."
+				},
+				{
+					"name": "per-page",
+					"type": "number",
+					"required": false,
+					"description": "Number of results per page. The server uses 100 for a larger value."
+				},
+				{
+					"name": "order-by",
+					"type": "string",
+					"required": false,
+					"description": "Field to sort the users by.",
+					"enum": ["last_event", "event_count", "max_risk_level"]
+				},
+				{
+					"name": "direction",
+					"type": "string",
+					"required": false,
+					"description": "Sort direction.",
+					"enum": ["asc", "desc"]
+				},
+				{
+					"name": "dry-run",
+					"type": "boolean",
+					"required": false,
+					"description": "Validate and show what would happen without executing",
+					"default": false
+				}
+			],
+			"category": "read",
+			"hasRequestBody": false,
+			"httpMethod": "GET",
+			"apiPath": "/accounts/{account_id}/zt_risk_scoring/summary",
+			"operationId": "zero-trust.risk-scoring.summary.get",
 			"hideCommand": false
 		},
 		{
@@ -172085,7 +172906,7 @@
 			"command": "cf zones subscriptions create",
 			"name": "create",
 			"fullPath": ["zones", "subscriptions", "create"],
-			"description": "Create a zone subscription, either plan or add-ons.",
+			"description": "Create a zone subscription, either plan or add-ons. Requesting the `free` rate plan does not create a subscription.",
 			"summary": "Create Zone Subscription",
 			"usage": "cf zones subscriptions create [options]",
 			"arguments": [],
@@ -172208,7 +173029,7 @@
 			"command": "cf zones subscriptions get",
 			"name": "get",
 			"fullPath": ["zones", "subscriptions", "get"],
-			"description": "Lists zone subscription details.",
+			"description": "Lists zone subscription details. Zones on the Free plan normally have no zone subscription, so this returns 404 with error code 1207.",
 			"summary": "Zone Subscription Details",
 			"usage": "cf zones subscriptions get",
 			"arguments": [],
@@ -172232,7 +173053,7 @@
 			"command": "cf zones subscriptions update",
 			"name": "update",
 			"fullPath": ["zones", "subscriptions", "update"],
-			"description": "Updates zone subscriptions, either plan or add-ons.",
+			"description": "Updates zone subscriptions, either plan or add-ons. Updating to the `free` rate plan downgrades the zone to the Free plan, after which the zone has no zone subscription.",
 			"summary": "Update Zone Subscription",
 			"usage": "cf zones subscriptions update [options]",
 			"arguments": [],
@@ -172537,6 +173358,7 @@
 		"accounts tokens": "Create and manage scoped API tokens for programmatic access to the Cloudflare API",
 		"accounts tokens permission-groups": "Operations for tokens.permission-groups",
 		"accounts transformations": "Operations for transformations",
+		"accounts transformations workers": "Operations for transformations.workers",
 		"accounts ut-billing": "Operations for ut-billing",
 		"acm": "acm",
 		"acm custom-trust-store": "Operations for custom-trust-store",
@@ -173061,6 +173883,9 @@
 		"network-interconnects interconnects": "Physical cross-connect and partner interconnect sessions with LOA and status tracking",
 		"network-interconnects settings": "Account-level interconnect settings and default configurations",
 		"network-interconnects slots": "Available interconnect facility slots showing port capacity at Cloudflare data centers",
+		"network-quality": "network-quality",
+		"network-quality settings": "Operations for settings",
+		"network-quality tokens": "Operations for tokens",
 		"o11y": "o11y",
 		"o11y agents": "Operations for agents",
 		"o11y agents traces": "Operations for agents.traces",
@@ -173653,9 +174478,14 @@
 		"zero-trust organization trust-settings": "Operations for organization.trust-settings",
 		"zero-trust region": "Operations for region",
 		"zero-trust regions": "Operations for regions",
-		"zero-trust risk-scoring": "Operations for risk-scoring",
+		"zero-trust risk-scoring": "User Risk Scoring - retrieve and reset user risk scores",
+		"zero-trust risk-scoring behaviours": "User Risk Scoring - manage behaviors used to calculate user risk scores",
+		"zero-trust risk-scoring behaviours high-dlp": "User Risk Scoring - manage the High Number of DLP Policies Triggered behavior",
+		"zero-trust risk-scoring behaviours single": "User Risk Scoring - manage one behavior that has no additional configuration",
+		"zero-trust risk-scoring event-clusters": "User Risk Scoring - list daily clusters of user risk events",
 		"zero-trust risk-scoring integrations": "User Risk Scoring - manage integrations that provide risk score signals",
 		"zero-trust risk-scoring integrations references": "User Risk Scoring - retrieve integrations by external reference",
+		"zero-trust risk-scoring summary": "User Risk Scoring - retrieve account risk score summaries",
 		"zero-trust users": "Operations for users",
 		"zero-trust users mfa": "Operations for users.mfa",
 		"zero-trust users mfa authenticators": "Operations for users.mfa.authenticators",

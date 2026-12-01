@@ -194,7 +194,13 @@ that way send a passthrough `requestApi` call instead.
 Shell completions are no longer generated — `cf complete` is backed by
 `@bomb.sh/tab`, which parses the command/option tree at runtime from
 the complete generated and hand-written `_meta/commands.json` catalogue (see
-`src/commands/completions/index.ts`).
+`src/commands/completions/index.ts`). The init script itself is static, so
+`cf complete <shell> --install` writes it to `completions/cf.<ext>` under
+cf's config directory (`getCfConfigPath()`) for the shell to load without
+spawning cf (an rc line that skips a missing file, or a symlink into fish's
+autoloaded completions); TAB callbacks rewrite installed scripts whose content differs
+from the running cf's, and never create missing ones
+(`src/commands/completions/install.ts`).
 
 `pnpm build` runs Vite+ Pack, which:
 
@@ -429,6 +435,8 @@ compatibility date. The helper writes assets-only Build Output without a
 delegated build, recording `--mode` and Preview context, before the command
 continues through the normal Build Output upload path. Without `[directory]`,
 these commands consume Build Output from a delegated build or `--prebuilt`.
+When autoconfig detects legacy Pages Functions alongside root static assets,
+unattended `cf deploy` builds stop before setup and print migration guidance.
 
 Autoconfig owns the dev/build command choice, including Vite versus Vite+.
 Autoconfig reports command-readiness problems as data so inspection can recognize
