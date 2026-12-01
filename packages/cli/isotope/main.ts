@@ -1,11 +1,17 @@
-import commands from "irnbru:commands";
+import generatedCommands from "irnbru:commands";
 import yargs from "yargs/yargs";
 import { flow, login } from "./auth.js";
 import { context } from "./storage.js";
+import type { CommandModule } from "yargs";
+
+const commands = generatedCommands as Record<
+	string,
+	CommandModule & { command: string }
+>;
 
 async function main(args: string[]) {
 	if (args.length === 1 && args[0] === "--version") {
-		console.log("1.0.0-rc.6-irnbru.1");
+		console.log("1.0.0-rc.7-irnbru.1");
 		return;
 	}
 	const names = Object.keys(commands);
@@ -105,7 +111,10 @@ async function main(args: string[]) {
 	}
 	await parser.parseAsync();
 }
-main(process.argv.slice(2)).catch((error) => {
-	console.error(error.message);
+// oxlint-disable-next-line unicorn/prefer-top-level-await -- the signed dispatcher is bundled as CommonJS
+main(process.argv.slice(2)).catch((error: unknown) => {
+	console.error(
+		error instanceof Error ? error.message : "Cloudflare CLI failed"
+	);
 	process.exitCode = 1;
 });

@@ -1,8 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
-const here = path.dirname(fileURLToPath(import.meta.url));
+const here = import.meta.dirname;
 const generated = path.resolve(here, "../src/commands/_generated");
 const { commands } = JSON.parse(
 	readFileSync(path.join(generated, "_meta/commands.json"))

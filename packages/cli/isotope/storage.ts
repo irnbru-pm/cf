@@ -28,11 +28,22 @@ function request(payload: object) {
 	}
 	const reply = Buffer.alloc(length);
 	transfer(reply, false);
-	const result = JSON.parse(reply.toString());
-	if (result.ok !== true) {
-		throw new Error(result.error ?? "IrnBru denied credential access");
+	const result: unknown = JSON.parse(reply.toString());
+	if (typeof result !== "object" || result === null || !("ok" in result)) {
+		throw new Error("Invalid IrnBru reply");
 	}
-	return result.value ?? null;
+	if (result.ok !== true) {
+		const error =
+			"error" in result && typeof result.error === "string"
+				? result.error
+				: "IrnBru denied credential access";
+		throw new Error(error);
+	}
+	const value = "value" in result ? result.value : null;
+	if (value !== null && typeof value !== "string") {
+		throw new Error("Invalid IrnBru reply");
+	}
+	return value;
 }
 export const context = {
 	profile: "default",

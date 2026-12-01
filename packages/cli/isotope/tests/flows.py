@@ -14,7 +14,7 @@ transport = Path(__file__).with_name("transport.cjs")
 profiles = {}
 
 
-def run(args, profile, operation, permitted=True):
+def run(args, profile, operation, permitted=True, *, invalid_reply=False):
     parent, child = socket.socketpair()
     cmd = [node, "--require", transport, script, *args]
     bootstrap = "import os,sys;os.dup2(int(sys.argv[1]),3,inheritable=True);os.execv(sys.argv[2],sys.argv[2:])"
@@ -35,7 +35,7 @@ def run(args, profile, operation, permitted=True):
                 reply = {"ok": permitted}
                 if permitted:
                     if req["op"] == "use":
-                        reply["value"] = profiles.get(profile)
+                        reply["value"] = {} if invalid_reply else profiles.get(profile)
                     else:
                         assert req["expected"] == profiles.get(profile)
                         if req["op"] == "save":
@@ -46,7 +46,9 @@ def run(args, profile, operation, permitted=True):
                 data = json.dumps(reply).encode()
                 parent.sendall(struct.pack(">I",len(data)) + data)
         out, err = proc.communicate(timeout=12)
-        assert (proc.returncode == 0) == permitted, (out, err)
+        assert (proc.returncode == 0) == (permitted and not invalid_reply), (out, err)
+        if invalid_reply:
+            assert b"Invalid IrnBru reply" in err, err
         assert b"fixture-access" not in out+err and b"fixture-refresh" not in out+err
         return ops, out
 
@@ -60,6 +62,7 @@ value["expiration_time"] = "2000-01-01T00:00:00Z"
 profiles["Work"] = json.dumps(value)
 assert run(["zones","list","--profile","Work"],"Work","zones list")[0] == ["use","save"]
 assert run(["zones","list"],"default","zones list",False)[0] == ["use"]
+assert run(["zones","list"],"default","zones list",invalid_reply=True)[0] == ["use"]
 assert run(["auth","delete","Work"],"Work","auth delete")[0] == ["use","delete"]
 assert set(profiles) == {"default"}
 print("PASS: device login, profile selection, API read, refresh, denial and logout")

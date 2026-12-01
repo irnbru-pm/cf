@@ -1,4 +1,5 @@
 // Loaded only by the fixture runner. The release launcher accepts no preloads.
+// oxlint-disable-next-line typescript/no-require-imports -- the fixture is a CommonJS preload
 const assert = require("node:assert/strict");
 globalThis.fetch = async (input, init) => {
 	const url = new URL(input instanceof Request ? input.url : String(input));
