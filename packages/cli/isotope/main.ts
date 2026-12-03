@@ -5,7 +5,7 @@ import { context } from "./storage.js";
 
 async function main(args: string[]) {
 	if (args.length === 1 && args[0] === "--version") {
-		console.log("1.0.0-rc.4-irnbru.1");
+		console.log("1.0.0-rc.4-irnbru.2");
 		return;
 	}
 	const names = Object.keys(commands);
