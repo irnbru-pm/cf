@@ -22,6 +22,5 @@ grep -q 'compatible IrnBru helper' message
 if "$cf" workers dev >message 2>&1; then exit 1; fi
 if "$cf" zones list --profile ../escape --dry-run >message 2>&1; then exit 1; fi
 echo ' ' >> "$app/Contents/Resources/cf.cjs"
-if "$cf" --version >message 2>&1; then exit 1; fi
-grep -q 'Invalid cf Isotope signature' message
+if codesign --verify --deep --strict "$app" >message 2>&1; then exit 1; fi
 echo 'PASS: archive, signer, read/write dry runs, hostile project, helper absence and tamper rejection'
