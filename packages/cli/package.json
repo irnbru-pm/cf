@@ -94,6 +94,7 @@
 		"@types/yauzl": "3.4.0",
 		"chalk": "6.0.1",
 		"ci-info": "^4.5.0",
+		"esbuild": "0.28.2",
 		"figures": "6.1.0",
 		"minimatch": "11.0.10",
 		"minisearch": "7.2.0",
