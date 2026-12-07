@@ -48,7 +48,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Request body for creating or replacing an origin cloud region mapping.",
+				"Raw JSON request body (bypasses individual flags). Request body for creating or replacing an origin cloud region mapping.",
 		});
 }
 
@@ -87,8 +87,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv.body === undefined) {
 						await resolveRequiredFields();
 					}
-					formatDryRun({
+					await formatDryRun({
 						command: "cf cache origin-cloud-regions update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/origin/cloud_regions/${argv["origin-ip"] == null ? "<origin-ip>" : encodeURIComponent(String(argv["origin-ip"]))}`,
 						pathParams: {

@@ -44,7 +44,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "The updates to apply to the prefix.",
+			description:
+				"Raw JSON request body (bypasses individual flags). The updates to apply to the prefix.",
 		});
 }
 
@@ -67,9 +68,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command:
 							"cf magic-transit advanced-tcp-protection configs prefixes update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/advanced_tcp_protection/configs/prefixes/${argv["prefix-id"] == null ? "<prefix-id>" : encodeURIComponent(String(argv["prefix-id"]))}`,
 						pathParams: { "prefix-id": String(argv["prefix-id"] ?? "") },

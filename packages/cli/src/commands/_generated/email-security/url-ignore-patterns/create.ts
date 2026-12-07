@@ -43,7 +43,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Creates a URL ignore pattern that exempts matching URLs from rewriting.",
+				"Raw JSON request body (bypasses individual flags). Creates a URL ignore pattern that exempts matching URLs from rewriting.",
 		});
 }
 
@@ -76,8 +76,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf email-security url-ignore-patterns create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/email-security/settings/url_ignore_patterns`,
 						pathParams: {},

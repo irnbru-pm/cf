@@ -57,7 +57,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Settings for the high_dlp risk behavior. Supply risk_level, points, or both. When you supply both, points must be in the range of risk_level. An omitted or null config keeps the stored configuration. ",
+				"Raw JSON request body (bypasses individual flags). Settings for the high_dlp risk behavior. Supply risk_level, points, or both. When you supply both, points must be in the range of risk_level. An omitted or null config keeps the stored configuration. ",
 		})
 		.check((argv) => {
 			const groupSet = ["dlp-config-duration-secs", "dlp-config-hits"].some(
@@ -105,8 +105,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf zero-trust risk-scoring behaviours high-dlp update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/zt_risk_scoring/behaviors/high_dlp`,
 						pathParams: {},

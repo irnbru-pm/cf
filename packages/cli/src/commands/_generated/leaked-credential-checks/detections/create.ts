@@ -37,7 +37,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Defines a custom set of username/password expressions to match Leaked Credential Checks on.",
+				"Raw JSON request body (bypasses individual flags). Defines a custom set of username/password expressions to match Leaked Credential Checks on.",
 		});
 }
 
@@ -58,8 +58,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			argv as Record<string, unknown>,
 			async () => {
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf leaked-credential-checks detections create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/leaked-credential-checks/detections`,
 						pathParams: {

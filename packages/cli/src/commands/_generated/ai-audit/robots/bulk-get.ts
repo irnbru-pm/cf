@@ -26,7 +26,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Array of domain hostnames to fetch robots.txt for. Each domain must end with the zone name. Maximum 25 domains per request.",
+				"Raw JSON request body (bypasses individual flags). Array of domain hostnames to fetch robots.txt for. Each domain must end with the zone name. Maximum 25 domains per request.",
 		});
 }
 
@@ -52,8 +52,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					);
 				}
 				if (argv.dryRun) {
-					formatDryRun({
+					await formatDryRun({
 						command: "cf ai-audit robots bulk-get",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/ai-audit/robots/bulk`,
 						pathParams: {

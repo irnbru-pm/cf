@@ -32,8 +32,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Request ID",
 			demandOption: true,
 		})
-		.option("page", { type: "string", description: "Page" })
-		.option("per-page", { type: "string", description: "Per page" })
+		.option("page", { type: "number", description: "Page" })
+		.option("per-page", { type: "number", description: "Per page" })
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -63,8 +63,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				};
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf cloudforce-one requests messages list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cloudforce-one/v2/requests/${argv["project-type"] == null ? "<project-type>" : encodeURIComponent(String(argv["project-type"]))}/${argv["request-id"] == null ? "<request-id>" : encodeURIComponent(String(argv["request-id"]))}/messages`,
 						pathParams: {

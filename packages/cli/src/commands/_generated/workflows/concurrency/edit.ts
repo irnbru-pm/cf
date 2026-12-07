@@ -31,7 +31,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("limit", {
 			type: "number",
 			description:
-				"Maximum number of steps that may concurrently hold this key.",
+				"Maximum number of steps that may concurrently hold this key. On a grouped key this applies to each group value separately.",
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -72,8 +72,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf workflows concurrency edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/workflows/concurrency/${argv["key-id"] == null ? "<key-id>" : encodeURIComponent(String(argv["key-id"]))}`,
 						pathParams: { "key-id": String(argv["key-id"] ?? "") },

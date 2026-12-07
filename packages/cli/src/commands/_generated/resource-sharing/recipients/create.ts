@@ -41,7 +41,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Specify the account receiving the share using \`recipient_account_id\`. The legacy field \`account_id\` is accepted as a synonym during the deprecation period (see \`x-sunset\` on that field). ",
+				"Raw JSON request body (bypasses individual flags). Specify the account receiving the share using \`recipient_account_id\`. The legacy field \`account_id\` is accepted as a synonym during the deprecation period (see \`x-sunset\` on that field). ",
 		});
 }
 
@@ -63,8 +63,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf resource-sharing recipients create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/shares/${argv["share-id"] == null ? "<share-id>" : encodeURIComponent(String(argv["share-id"]))}/recipients`,
 						pathParams: { "share-id": String(argv["share-id"] ?? "") },

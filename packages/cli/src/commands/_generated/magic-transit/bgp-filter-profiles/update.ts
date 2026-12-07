@@ -60,7 +60,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				'Partial update for a BGP filter profile. At least one property must be provided; omitted properties are left unchanged. To clear an existing description send \`description: ""\`.',
+				'Raw JSON request body (bypasses individual flags). Partial update for a BGP filter profile. At least one property must be provided; omitted properties are left unchanged. To clear an existing description send \`description: ""\`.',
 		});
 }
 
@@ -82,8 +82,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf magic-transit bgp-filter-profiles update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PUT",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/bgp/filter_profiles/${argv["profile-id"] == null ? "<profile-id>" : encodeURIComponent(String(argv["profile-id"]))}`,
 						pathParams: { "profile-id": String(argv["profile-id"] ?? "") },

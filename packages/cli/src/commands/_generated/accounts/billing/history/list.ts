@@ -28,7 +28,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("per-page", {
 			type: "number",
-			description: "Number of items per page.",
+			description:
+				"Number of items per page. Values above 50 are capped at 50.",
 		})
 		.option("status", {
 			type: "string",
@@ -64,8 +65,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				};
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf accounts billing history list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/billing/history`,
 						pathParams: {},

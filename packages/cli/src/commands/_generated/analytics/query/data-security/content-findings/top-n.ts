@@ -49,7 +49,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Returns the top N integrations for content findings.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Returns the top N integrations for content findings.",
 		});
 }
 
@@ -98,8 +99,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf analytics query data-security content-findings top-n",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/analytics/query/data-security/content-findings/top-n`,
 						pathParams: {},

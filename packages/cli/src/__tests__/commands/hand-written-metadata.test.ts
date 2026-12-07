@@ -50,7 +50,6 @@ describe("hand-written command metadata", () => {
 				"cf dev",
 				"cf docs search",
 				"cf init",
-				"cf init workers",
 				"cf migrate",
 				"cf previews deploy",
 				"cf schema",
@@ -152,7 +151,7 @@ describe("hand-written command metadata", () => {
 			type: "boolean",
 			required: false,
 			description:
-				"Allow upload in CI despite conflicting remote Worker changes",
+				"Replace an active Worker traffic split without prompting and allow upload in CI despite conflicting remote Worker changes",
 			default: false,
 		});
 	});
@@ -267,7 +266,6 @@ describe("hand-written-only command metadata", () => {
 				"cf deploy",
 				"cf docs search",
 				"cf init",
-				"cf init workers",
 				"cf migrate",
 				"cf d1 migrations create",
 				"cf observability tail",

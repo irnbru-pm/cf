@@ -79,7 +79,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Request body for creating or updating a consumer",
+			description:
+				"Raw JSON request body (bypasses individual flags). Request body for creating or updating a consumer",
 		})
 		.conflicts("script-name", ["settings-visibility-timeout-ms"])
 		.conflicts("settings-max-concurrency", ["settings-visibility-timeout-ms"])
@@ -131,8 +132,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf queues consumers create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/queues/${argv["queue-id"] == null ? "<queue-id>" : encodeURIComponent(String(argv["queue-id"]))}/consumers`,
 						pathParams: { "queue-id": String(argv["queue-id"] ?? "") },

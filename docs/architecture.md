@@ -45,10 +45,11 @@ cf/
 │   │   │   ├── deploy/         # hand-written: `cf deploy` (Build Output → upload)
 │   │   │   ├── migrate/        # hand-written: Wrangler-to-cf config migration
 │   │   │   ├── previews/       # hand-written: `cf previews deploy`
-│   │   │   ├── init/           # hand-written: `cf init` / `cf init workers`
+│   │   │   ├── init/           # hand-written: `cf init`
 │   │   │   │                   # (hello-world scaffold or autoconfig setup)
 │   │   │   ├── containers/     # hand-written: local image build/push leaves
 │   │   │   ├── observability/tail/ # hand-written: live tail streaming
+│   │   │   ├── durable-objects/export/ # hand-written: SQLite download
 │   │   │   ├── tunnels/        # hand-written cloudflared-backed leaves
 │   │   │   ├── workers/check/          # hand-written local startup profiling leaf
 │   │   │   ├── workers/triggers/       # hand-written `cf workers triggers` subgroup
@@ -67,7 +68,7 @@ cf/
 │   │   ├── cli-audience.ts     # drops operations outside the cf-cli audience
 │   │   ├── cli-compat.overlay.yaml # standard OpenAPI overlay for temporary annotations
 │   │   ├── cli-compat-guards.ts # checks compatibility preconditions against the pinned spec
-│   │   └── openapi-overlay.ts  # validates and applies overlays with Redocly
+│   │   └── openapi-overlay.ts  # validates and applies overlays with forge
 │   ├── bin/cf                  # binary entry — loads lightweight delegation,
 │   │                           # then imports dist/index.mjs when staying local
 │   ├── dist/                   # gitignored, written by Vite+ Pack (chunked ESM)
@@ -385,9 +386,11 @@ Shell-completion scripts are no longer generated — `cf complete`
 and `OPENAPI_BUNDLE` inputs before audience filtering and Forge
 normalization. The file follows the
 [OpenAPI Overlay 1.1 specification](https://spec.openapis.org/overlay/v1.1.0.html):
-ordered JSONPath targets with standard `update` and `remove` actions. Redocly's
-`@redocly/openapi-core` validates the overlay and applies it through its public
-bundling API, preserving internal references. It is a development dependency.
+ordered JSONPath targets with standard `update` and `remove` actions. The
+installed `@cloudflare/forge` CLI (`forge openapi overlay`) validates the
+overlay and applies it, keeping the overlay engine aligned with the one
+`forge generate` consumes downstream. Unresolved `$ref`s are caught by
+`forge generate`, not here.
 
 Fix annotation issues upstream in OpenAPI or Forge by default. The local overlay
 is a last resort for exceptional, temporary compatibility fixes. Any new action
@@ -468,7 +471,7 @@ application's `node_modules/.bin` through its validated workspace root, and reta
 the inherited PATH. This supports hoisted workspace toolchains without adding
 unrelated parent installations. The shared build
 path supplies `CLOUDFLARE_PREVIEW_BUILD` for Preview deployments. Delegate discovery
-is reserved for Wrangler, Python, and Rust implementations. Binding defaults
+is reserved for the Wrangler implementation. Binding defaults
 remain unchanged. To explicitly disable remote bindings, configure
 `cloudflare({ remoteBindings: false })` in the Vite configuration; the internal
 Vite delegate's `--local` flag is no longer available.
@@ -524,7 +527,11 @@ local-explorer API or to a forge
 annotation. Local mode is the worked example: `--local`
 derives resource identity from the request URL and sends the request to a
 cf-spawned Miniflare local-explorer instance over shared persisted state. It
-does not read the project's binding declarations.
+does not read the project's binding declarations. With `--dry-run`, it sends
+no request to that state: a throwaway, isolated explorer instance answers only
+whether it routes the method and path, so the preview shows the explorer path
+and state directory, and endpoints without a local equivalent fail as they do
+in a real run.
 
 Miniflare v5 owns development registry resolution. cf supplies no registry path
 to its local runtime and does not inject or translate registry environment
@@ -711,12 +718,24 @@ merely because a spec happens to be thin.
 
 Generalising the runtime-schema pattern into a forge annotation is deliberately deferred until there are four or more such examples. That threshold does not combine unrelated Build Output or migration workflows.
 
-`cf init [directory]` is the single explicit setup entry point; there is no separate `cf setup` or `cf workers setup`. It currently behaves exactly like `cf init workers [directory]`, the first product initializer, which `cf init --help` lists as `[default]`; other products can later add `cf init <product>` subcommands, and bare `cf init` is expected to become a selection menu of what to create. When the directory is omitted, cf asks for it (defaulting to the current directory); non-interactive runs must pass one, such as `.`. cf shows the absolute target directory (hidden by `--quiet`) before the package-manager choice or autoconfig, and every successful run ends with a `Next steps` list led by `cf dev` (`npx cf dev` when cf itself ran through `npx` or `pnpm dlx`). A missing directory, an empty directory, or one containing only `.git` receives the hello-world Worker scaffold (`cloudflare.config.ts` with a `WORLD` text binding, `vite.config.ts`, `vitest.config.ts`, `src/index.ts`, `test/index.test.ts`, `tsconfig.json`, `package.json`, `.gitignore`, plus `pnpm-workspace.yaml` for pnpm or `.yarnrc.yml` for Yarn) built on the `@cloudflare/vite-plugin` v2 release candidate (`^2.0.0-rc.0`) without Wrangler; dependencies are installed by default with a prompted or `--package-manager` choice. After a successful install, cf generates `.cloudflare/types/index.d.ts` through `commands/workers/types/generate.ts`, the generator behind `cf workers types`; a failure there is a warning, not an error. The template's `typecheck` script runs `cf workers types && vp check --no-fmt --no-lint`, and its `tsconfig.json` includes `.cloudflare/types`. Any other non-empty directory is handed to autoconfig after cf changes into it, because autoconfig's package installs use the process working directory. `cf dev` and `cf build` still run autoconfig implicitly. Tunnel log streaming is the process-backed `cf tunnels tail` command; the generated tail-create API command only creates a tail descriptor.
+`cf init [directory]` is the single explicit setup entry point; there is no separate `cf setup` or `cf workers setup`. It creates or sets up a Workers project and has no product subcommands, because a subcommand such as `cf init workers` would take that name away from the `[directory]` positional. Another product's initializer would use a flag, such as `cf init --product <product>`, or its own command, such as `cf <product> init`. When the directory is omitted, cf asks for it (defaulting to the current directory); non-interactive runs must pass one, such as `.`. cf shows the absolute target directory (hidden by `--quiet`) before the package-manager choice or autoconfig, and every successful run ends with a `Next steps` list led by `cf dev` (`npx cf dev` when cf itself ran through `npx` or `pnpm dlx`). A missing directory, an empty directory, or one containing only `.git` receives the hello-world Worker scaffold (`cloudflare.config.ts` with a `WORLD` text binding, `vite.config.ts`, `vitest.config.ts`, `src/index.ts`, `test/index.test.ts`, `tsconfig.json`, `package.json`, `.gitignore`, plus `pnpm-workspace.yaml` for pnpm or `.yarnrc.yml` for Yarn) built on the `@cloudflare/vite-plugin` v2 release candidate (`^2.0.0-rc.0`) without Wrangler; dependencies are installed by default with a prompted or `--package-manager` choice. After a successful install, cf generates `.cloudflare/types/index.d.ts` through `commands/workers/types/generate.ts`, the generator behind `cf workers types`; a failure there is a warning, not an error. The template's `typecheck` script runs `cf workers types && vp check --no-fmt --no-lint`, and its `tsconfig.json` includes `.cloudflare/types`. Any other non-empty directory with a project cf can detect gets the same setup that `cf dev` and `cf build` run implicitly (`prepareProject`): a Wrangler config is migrated first if the user agrees, and other projects are set up with autoconfig. When the migration doesn't run, or no project is detected, `cf init` stops with an error that says what to run instead. `prepareProject` changes into the project while setup runs, because some of autoconfig's framework steps still install packages and run commands in the process working directory. Tunnel log streaming is the process-backed `cf tunnels tail` command; the generated tail-create API command only creates a tail descriptor.
+
+When autoconfig generates `cloudflare.config.ts` for an existing project, it also
+creates a missing package manifest or TypeScript config, adds missing `dev` and
+`build` scripts, and installs the required tooling. It preserves existing scripts
+and compiler settings. `--no-install` and `--package-manager` apply only to the
+new-project scaffold; existing projects use autoconfig's package manager detection.
 
 Hand-written commands with no generated parent (`auth/`, `build/`, `cli/`,
 `completions/`, `dev/`, `deploy/`, `init/`, `previews/`, plus top-level
 `schema.ts` and `tools.ts`) are `kind: "root"` entries and must not collide
 with a generated product name.
+
+A command may take positional arguments or have subcommands, but not both.
+yargs runs a subcommand whenever the first positional matches its name, so
+each subcommand would take a value away from the positional. Generation fails
+when any command's metadata, or a root's registry `command` string, declares
+a positional for a command that has subcommands.
 
 Generation merges every hand-written leaf into the complete `_meta/commands.json` consumed by completions and tools. Generation additionally emits `_meta/hand-written-commands.json`, repeating only executable entries with their `root` / `leafOverride` / `leaf` / `subgroup` provenance and source directory. Presentation-only `parentOverride` entries do not represent commands and are not emitted there.
 
@@ -985,7 +1004,8 @@ The two Forge inputs are updated separately:
   hourly and on an `api-schemas-updated` `repository_dispatch`. It pins the
   latest `main` commit that changed `openapi.json`, regenerates with the pinned forge
   build, writes a `minor` changeset, and opens or refreshes the
-  `automation/update-forge` PR. The existing branch and concurrency group are
+  `automation/update-forge` PR. A revision that leaves the generated output
+  unchanged is skipped. The existing branch and concurrency group are
   retained so the renamed workflow continues managing existing update PRs.
 
 Both PRs rewrite `_generated/`; whichever merges second is rebased or

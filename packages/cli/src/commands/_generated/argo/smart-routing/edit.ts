@@ -33,7 +33,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Configures the enablement of Argo Smart Routing.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Configures the enablement of Argo Smart Routing.",
 		});
 }
 
@@ -66,8 +67,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv.body === undefined) {
 						await resolveRequiredFields();
 					}
-					formatDryRun({
+					await formatDryRun({
 						command: "cf argo smart-routing edit",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/argo/smart_routing`,
 						pathParams: {

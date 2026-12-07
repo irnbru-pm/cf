@@ -28,7 +28,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			demandOption: true,
 		})
 		.option("page", { type: "number", description: "Page number of results." })
-		.option("per-page", { type: "number", description: "Per page" })
+		.option("per-page", {
+			type: "number",
+			description: "Number of results per page.",
+		})
 		.option("status", {
 			type: "string",
 			description: "Filter users by their policy evaluation status.",
@@ -64,9 +67,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				};
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command:
 							"cf zero-trust access applications policy-tests users list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/access/policy-tests/${argv["policy-test-id"] == null ? "<policy-test-id>" : encodeURIComponent(String(argv["policy-test-id"]))}/users`,
 						pathParams: {

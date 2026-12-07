@@ -1,5 +1,7 @@
+import { statSync } from "node:fs";
 import * as fsp from "node:fs/promises";
 import * as path from "node:path";
+import { getScaffoldedAssetsIgnorePatterns } from "@cloudflare/autoconfig";
 import {
 	BUILD_OUTPUT_ROOT,
 	cleanBuildOutputDir,
@@ -13,13 +15,14 @@ import {
 	WorkerConfigSchema,
 } from "@cloudflare/config";
 import {
+	createAssetsCopyFilter,
 	DEFAULT_COMPAT_DATE,
 	getWorkerNameFromProject,
 } from "@cloudflare/workers-utils";
+import { detect } from "package-manager-detector/detect";
 import {
 	CLOUDFLARE_CONFIG_FILENAME,
 	findCloudflareConfig,
-	formatConfigIssues,
 } from "../../lib/project-settings.js";
 import { log } from "../../lib/ui/log.js";
 import { VERSION } from "../../version.js";
@@ -107,9 +110,52 @@ export async function prepareStaticAssetsBuildOutput(
 		producer: { name: "cf", version: VERSION },
 	});
 	await writeWorkerConfig({ root, config: projectConfig.worker });
-	await writeAssets({ root, sourceDirectory });
+	const packageManager = await detect({ cwd: sourceDirectory });
+	const defaultIgnorePatterns = getScaffoldedAssetsIgnorePatterns(
+		packageManager?.name
+	);
+	const usesDefaultIgnorePatterns =
+		statSync(path.join(sourceDirectory, ".assetsignore"), {
+			throwIfNoEntry: false,
+		}) === undefined;
+	const assetFilter = await createAssetsCopyFilter(
+		sourceDirectory,
+		defaultIgnorePatterns
+	);
+	let skipped = 0;
+	await writeAssets({
+		root,
+		sourceDirectory,
+		filter: assetFilter,
+		onSkip(relativePath) {
+			if (
+				sourceDirectory === root &&
+				relativePath === path.dirname(BUILD_OUTPUT_ROOT)
+			) {
+				return;
+			}
+			skipped++;
+			if (!argv.quiet && process.env.DEBUG) {
+				log.message(
+					`Skipped static asset path: ${JSON.stringify(relativePath)}`
+				);
+			}
+		},
+	});
 
 	if (!argv.quiet) {
+		if (skipped > 0) {
+			const summary = `Skipped ${skipped} static asset ${skipped === 1 ? "path" : "paths"}`;
+			log.info(
+				usesDefaultIgnorePatterns
+					? [
+							`${summary} due to the default \`.assetsignore\` rules:`,
+							...defaultIgnorePatterns.map((pattern) => `  ${pattern}`),
+							"Provide your own `.assetsignore` file to control what is uploaded.",
+						].join("\n")
+					: `${summary}.`
+			);
+		}
 		log.success(`Build Output written to ${BUILD_OUTPUT_ROOT}`);
 		log.message("");
 	}
@@ -128,17 +174,12 @@ async function loadStaticAssetsProjectConfig(
 		};
 	}
 
-	const loaded = await loadAndParseConfig(configPath, {
+	const { config } = await loadAndParseConfig(configPath, {
 		isPreview: context.isPreview,
 		mode: context.mode,
 	});
-	if (!loaded.result.success) {
-		throw new Error(
-			`Invalid ${CLOUDFLARE_CONFIG_FILENAME}:\n${formatConfigIssues(loaded.result.error.issues)}`
-		);
-	}
 
-	const { worker, containers } = loaded.result.data;
+	const { worker, containers } = config;
 	if (worker?.entrypoint !== undefined) {
 		throw new Error(
 			`${CLOUDFLARE_CONFIG_FILENAME} configures a Worker entrypoint, so this is not an assets-only project. Omit the directory so cf can build and include its server-side code.`
@@ -151,7 +192,7 @@ async function loadStaticAssetsProjectConfig(
 	}
 
 	return {
-		settings: SettingsSchema.parse(loaded.result.data),
+		settings: SettingsSchema.parse(config),
 		worker: worker ?? createDefaultWorkerConfig(root),
 	};
 }

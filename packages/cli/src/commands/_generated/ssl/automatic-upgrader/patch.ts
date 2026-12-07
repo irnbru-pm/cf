@@ -33,7 +33,8 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("body", {
 			type: "string",
-			description: "Update enablement of Automatic SSL/TLS.",
+			description:
+				"Raw JSON request body (bypasses individual flags). Update enablement of Automatic SSL/TLS.",
 		});
 }
 
@@ -66,8 +67,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv.body === undefined) {
 						await resolveRequiredFields();
 					}
-					formatDryRun({
+					await formatDryRun({
 						command: "cf ssl automatic-upgrader patch",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/zones/${argv.zone ?? argv.zoneId ?? "<zone>"}/settings/ssl_automatic_mode`,
 						pathParams: {

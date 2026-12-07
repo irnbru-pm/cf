@@ -58,7 +58,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Partial update payload for a CF1 Site. All properties are optional; only fields supplied in the request body are modified.",
+				"Raw JSON request body (bypasses individual flags). Partial update payload for a CF1 Site. All properties are optional; only fields supplied in the request body are modified.",
 		});
 }
 
@@ -80,8 +80,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			async () => {
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf magic-transit cf1-sites update",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "PATCH",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/magic/cf1_sites/${argv["cf1-site-id"] == null ? "<cf1-site-id>" : encodeURIComponent(String(argv["cf1-site-id"]))}`,
 						pathParams: { "cf1-site-id": String(argv["cf1-site-id"] ?? "") },

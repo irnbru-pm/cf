@@ -142,7 +142,7 @@ const registry = [
 	{
 		kind: "root",
 		dryRun: "native",
-		command: "migrate [path]",
+		command: "migrate",
 		describe: "Migrate a Wrangler project to cf",
 		dir: "migrate",
 	},
@@ -254,6 +254,13 @@ const registry = [
 		parent: "observability",
 		name: "tail",
 		dir: "observability/tail",
+	},
+	{
+		kind: "leaf",
+		dryRun: "native",
+		parent: "durable-objects",
+		name: "export",
+		dir: "durable-objects/export",
 	},
 	{
 		kind: "leaf",

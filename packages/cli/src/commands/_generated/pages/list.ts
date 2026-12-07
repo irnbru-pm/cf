@@ -26,7 +26,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("per-page", {
 			type: "number",
-			description: "Number of results to return per page.",
+			description: "Number of results to return per page (maximum 10).",
 		})
 		.option("dry-run", {
 			type: "boolean",
@@ -57,8 +57,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				};
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf pages list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/pages/projects`,
 						pathParams: {},

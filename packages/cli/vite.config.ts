@@ -79,7 +79,11 @@ export default defineConfig({
 		server: {
 			deps: {
 				// Native loading of workers-auth would bypass the Undici alias.
-				inline: ["@cloudflare/workers-utils", "@cloudflare/workers-auth"],
+				inline: [
+					"@cloudflare/workers-utils",
+					"@cloudflare/workers-auth",
+					"@cloudflare/autoconfig",
+				],
 			},
 		},
 	},
@@ -99,9 +103,8 @@ export default defineConfig({
 	pack: {
 		deps: {
 			resolveDepSubpath: true,
-			// These packages require their own files beside the module at runtime.
+			// This package requires its own files beside the module at runtime.
 			neverBundle: [
-				"blake3-wasm",
 				"miniflare",
 				...(testBundle
 					? ["@clack/prompts", "ci-info", "tinyexec", "undici"]

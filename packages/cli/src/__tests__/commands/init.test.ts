@@ -14,13 +14,20 @@ import {
 	generateWorkerTypes,
 	TYPES_OUTPUT_PATH,
 } from "../../commands/workers/types/generate.js";
-import { configureProject, runProjectCommand } from "../../lib/autoconfig.js";
+import {
+	configureProject,
+	prepareProject,
+	runProjectCommand,
+} from "../../lib/autoconfig.js";
 import { isEphemeralExecRun } from "../../lib/delegate.js";
 import { prompt, select } from "../../lib/dialog.js";
 import { isNonInteractiveOrCI } from "../../lib/interactive.js";
 import { VERSION } from "../../version.js";
 import { runCf } from "../helpers/run-cf.js";
-import type { AutoConfigSummary } from "@cloudflare/autoconfig";
+import type {
+	AutoConfigDetails,
+	AutoConfigSummary,
+} from "@cloudflare/autoconfig";
 
 vi.mock("../../lib/autoconfig.js", { spy: true });
 vi.mock("../../lib/delegate.js", { spy: true });
@@ -72,16 +79,12 @@ describe("cf init", () => {
 	}
 
 	describe("help", () => {
-		it("lists cf init workers as the default initializer", async () => {
+		it("documents the directory positional and options", async () => {
 			const result = await runCf(["init", "--help"]);
 
 			expect(result.exitCode).toBe(0);
-			expect(std.out).toMatch(/Commands\n\s+cf init workers \[directory\]/);
-			expect(std.out).toMatch(/set up an\s+existing one \[default\]/);
+			expect(std.out).toContain("cf init [directory]");
 			expect(std.out).toContain("--package-manager");
-			expect(std.out).toContain(
-				"Running cf init without a subcommand runs cf init workers."
-			);
 		});
 	});
 
@@ -206,24 +209,11 @@ describe("cf init", () => {
 			);
 		});
 
-		it("treats cf init workers as the same initializer", async () => {
-			const result = await runCf([
-				"init",
-				"workers",
-				"other-app",
-				"--no-install",
-			]);
-
-			expect(result.exitCode).toBe(0);
-			expect(readdirSync("other-app").sort()).toEqual(TEMPLATE_FILES);
-			expect(existsSync("workers")).toBe(false);
-		});
-
 		it("requires a directory when it cannot ask for one", async () => {
 			mkdirSync("hello");
 			process.chdir("hello");
 
-			await expect(runCf(["init", "workers", "--no-install"])).rejects.toThrow(
+			await expect(runCf(["init", "--no-install"])).rejects.toThrow(
 				/Pass the directory to initialize.*cf init \./
 			);
 			expect(readdirSync(".")).toEqual([]);
@@ -327,16 +317,12 @@ describe("cf init", () => {
 				)};\n`,
 			});
 
-			const { result } = await loadAndParseConfig(
+			const { config } = await loadAndParseConfig(
 				resolve("my-app/cloudflare.config.ts"),
 				{ isPreview: false, mode: undefined }
 			);
 
-			expect(result.success).toBe(true);
-			if (!result.success) {
-				return;
-			}
-			expect(result.data.worker).toMatchObject({
+			expect(config.worker).toMatchObject({
 				name: "my-app",
 				compatibilityDate: DEFAULT_COMPAT_DATE,
 				entrypoint: resolve("my-app/src/index.ts"),
@@ -522,25 +508,21 @@ describe("cf init", () => {
 	});
 
 	describe("existing projects", () => {
-		it("sets up a detected project with autoconfig from inside it", async () => {
+		const setUpProject = (projectPath: string) => ({
+			details: { configured: false, projectPath } as AutoConfigDetails,
+			configuration: { scripts: {}, outputDir: "." },
+		});
+
+		it("sets up a detected project as cf dev and cf build do", async () => {
 			await seed({ "site/index.html": "<h1>Hello</h1>" });
-			const startingCwd = process.cwd();
-			let cwdDuringSetup: string | undefined;
-			vi.mocked(configureProject).mockImplementationOnce(async () => {
-				cwdDuringSetup = process.cwd();
-				return { scripts: {}, outputDir: "." };
-			});
+			vi.mocked(prepareProject).mockImplementationOnce(async (cwd) =>
+				setUpProject(cwd)
+			);
 
 			const result = await runCf(["init", "site"]);
 
 			expect(result.exitCode).toBe(0);
-			expect(configureProject).toHaveBeenCalledOnce();
-			expect(vi.mocked(configureProject).mock.calls[0]?.[0]).toMatchObject({
-				configured: false,
-				projectPath: resolve("site"),
-			});
-			expect(cwdDuringSetup).toBe(resolve("site"));
-			expect(process.cwd()).toBe(startingCwd);
+			expect(prepareProject).toHaveBeenCalledExactlyOnceWith(resolve("site"));
 			expect(existsSync("site/vite.config.ts")).toBe(false);
 			expect(runProjectCommand).not.toHaveBeenCalled();
 			expect(generateWorkerTypes).not.toHaveBeenCalled();
@@ -553,6 +535,25 @@ describe("cf init", () => {
 			expect(stderr()).toMatch(/cf dev\s+Start a local development server/);
 		});
 
+		it("offers to migrate a Wrangler config first, and stops when there's nobody to ask", async () => {
+			await seed({
+				"worker/wrangler.jsonc": JSON.stringify({
+					name: "worker",
+					main: "src/index.ts",
+				}),
+				"worker/src/index.ts": "export default {};",
+			});
+
+			const startingCwd = process.cwd();
+
+			await expect(runCf(["init", "worker"])).rejects.toThrow(
+				"cf can't run this project until its Wrangler config is migrated. Run this command again and accept the migration, or run cf migrate first."
+			);
+			expect(process.cwd()).toBe(startingCwd);
+			expect(readdirSync("worker").sort()).toEqual(["src", "wrangler.jsonc"]);
+			expect(stderr()).not.toContain("Next steps");
+		});
+
 		it("recognizes an existing Vite-plugin project before dependencies are installed", async () => {
 			await seed({
 				"configured/cloudflare.config.ts": "export default {};",
@@ -563,8 +564,7 @@ describe("cf init", () => {
 			});
 			const result = await runCf(["init", "configured"]);
 			expect(result.exitCode).toBe(0);
-			expect(stderr()).toContain("Found an existing Cloudflare configuration");
-			expect(configureProject).not.toHaveBeenCalled();
+			expect(stderr()).not.toContain("Set up configured for Cloudflare");
 			expect(runProjectCommand).not.toHaveBeenCalled();
 		});
 
@@ -577,12 +577,11 @@ describe("cf init", () => {
 			const result = await runCf(["init", "configured"]);
 
 			expect(result.exitCode).toBe(0);
-			expect(configureProject).not.toHaveBeenCalled();
 			expect(readdirSync("configured").sort()).toEqual([
 				"cloudflare.config.ts",
 				"package.json",
 			]);
-			expect(stderr()).toContain("Found an existing Cloudflare configuration");
+			expect(stderr()).not.toContain("Set up configured for Cloudflare");
 			expect(stderr()).toContain("cd configured");
 			expect(stderr()).toMatch(/cf dev\s+Start a local development server/);
 		});
@@ -594,18 +593,20 @@ describe("cf init", () => {
 				"cf could not detect a project to set up in misc"
 			);
 			expect(readdirSync("misc")).toEqual([".DS_Store"]);
-			expect(configureProject).not.toHaveBeenCalled();
 			expect(stderr()).not.toContain("Next steps");
 		});
 
 		it("warns that new-project install flags do not apply", async () => {
 			await seed({ "site/index.html": "<h1>Hello</h1>" });
+			vi.mocked(prepareProject).mockImplementationOnce(async (cwd) =>
+				setUpProject(cwd)
+			);
 
 			const result = await runCf(["init", "site", "--no-install"]);
 
 			expect(result.exitCode).toBe(0);
 			expect(stderr()).toContain("only apply when creating a new project");
-			expect(configureProject).toHaveBeenCalledOnce();
+			expect(prepareProject).toHaveBeenCalledOnce();
 		});
 	});
 });

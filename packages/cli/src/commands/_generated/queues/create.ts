@@ -35,6 +35,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description: "The queue_name field",
 		})
+		.option("settings-delivery-delay", {
+			type: "number",
+			description:
+				"Number of seconds to delay delivery of all messages to consumers.",
+		})
+		.option("settings-message-retention-period", {
+			type: "number",
+			description:
+				"Number of seconds to retain unconsumed messages before they expire. The maximum is 86400 seconds (24 hours) on the Workers Free plan.",
+		})
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -75,8 +85,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf queues create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/queues`,
 						pathParams: {},
@@ -91,6 +103,11 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											"queue-name",
 											"text"
 										),
+										settings: {
+											delivery_delay: argv["settings-delivery-delay"],
+											message_retention_period:
+												argv["settings-message-retention-period"],
+										},
 									}),
 					});
 					return;
@@ -119,6 +136,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						"queue-name",
 						"text"
 					),
+					settings: {
+						delivery_delay: argv["settings-delivery-delay"],
+						message_retention_period: argv["settings-message-retention-period"],
+					},
 				});
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

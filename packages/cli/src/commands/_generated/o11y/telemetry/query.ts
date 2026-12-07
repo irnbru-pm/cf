@@ -195,7 +195,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("body", {
 			type: "string",
 			description:
-				"Query your observability events, requests, and traces to build visualizations and identify insights.",
+				"Raw JSON request body (bypasses individual flags). Query your observability events, requests, and traces to build visualizations and identify insights.",
 		})
 		.check((argv) => {
 			const groupSet = [
@@ -268,8 +268,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						await resolveRequiredFields();
 					}
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf o11y telemetry query",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "POST",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/workers/observability/telemetry/query`,
 						pathParams: {},

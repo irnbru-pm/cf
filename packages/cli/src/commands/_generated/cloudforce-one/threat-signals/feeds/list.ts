@@ -38,12 +38,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("sort", {
 			type: "string",
 			description:
-				"Sort by created_at, title, category, or url. Prefix the field with - for descending order; defaults to -created_at.",
+				"Sort by created_at, title, category (the category's display name), or url. Prefix the field with - for descending order; defaults to -created_at.",
 		})
 		.option("category", {
 			type: "string",
 			description:
-				"Exact feed-category filter, up to 100 characters. Omit to include all categories.",
+				"Exact feed-category filter, up to 100 characters: a feed's `category_id` from the feed categories list, or the legacy free-form category of an older feed. Omit to include all categories.",
 		})
 		.option("source-type", {
 			type: "string",
@@ -96,8 +96,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				};
 				if (argv.dryRun) {
 					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					formatDryRun({
+					await formatDryRun({
 						command: "cf cloudforce-one threat-signals feeds list",
+						local: argv.local,
+						persistTo: argv["persist-to"],
 						method: "GET",
 						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/cloudforce-one/v2/threat-signals/feeds`,
 						pathParams: {},
