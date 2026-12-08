@@ -1,3 +1,4 @@
+import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { runInTempDir, seed } from "@cloudflare/workers-utils/test-helpers";
 import {
@@ -162,6 +163,42 @@ describe("cf migrate", () => {
 		expect(std.err).toContain("Migration preview complete.");
 	});
 
+	it.each([
+		[
+			"wrangler.toml",
+			'name = "worker"\ncompatibility_date = @',
+			"2:22: Invalid TOML document: invalid value",
+		],
+		["wrangler.json", '{\n  "name": ', "2:11: ValueExpected"],
+		["wrangler.jsonc", '{\n  "name": ', "2:11: ValueExpected"],
+	])(
+		"reports the location of malformed %s",
+		async (fileName, contents, error) => {
+			const file = path.join("config", fileName);
+			await seed({ [file]: contents });
+			const actual = await vi.importActual<typeof AutoConfigAdapter>(
+				"../../lib/autoconfig.js"
+			);
+			mocks.analyzeProject.mockImplementationOnce(actual.analyzeProject);
+
+			await expect(
+				runCf(["migrate", "--wrangler-config", file, "--dry-run"])
+			).rejects.toThrow(`${file}:${error}`);
+
+			expect(std.err).toContain(
+				`${path.posix.join("config", fileName)}:${error}`
+			);
+			expect(std.out).toBe("");
+			expect(await readFile(file, "utf8")).toBe(contents);
+			await expect(
+				stat(path.join("config", "cloudflare.config.ts"))
+			).rejects.toHaveProperty("code", "ENOENT");
+			expect(mocks.migrateWranglerConfig).not.toHaveBeenCalled();
+			expect(mocks.configureProject).not.toHaveBeenCalled();
+			expect(mocks.migrateBundler).not.toHaveBeenCalled();
+		}
+	);
+
 	it("detects the project first and uses the bundler that project setup requires", async () => {
 		await seed({ "wrangler.json": "{}" });
 		const details = {
@@ -195,6 +232,30 @@ describe("cf migrate", () => {
 			configPath,
 			expect.objectContaining({ bundler: "vite", outputDir: "build" })
 		);
+		expect(std.err).not.toContain("Using the");
+	});
+
+	it("rejects OpenNext from an explicit Wrangler config before migrating", async () => {
+		const { analyzeProject } = await vi.importActual<typeof AutoConfigAdapter>(
+			"../../lib/autoconfig.js"
+		);
+		mocks.analyzeProject.mockImplementationOnce(analyzeProject);
+		await seed({
+			"app/package.json": JSON.stringify({
+				name: "opennext-project",
+				dependencies: { next: "16.4.5", "@opennextjs/cloudflare": "^1.0.0" },
+				scripts: { build: "next build" },
+			}),
+			"app/package-lock.json": "{}",
+			"app/custom.wrangler.jsonc":
+				'{"name":"opennext-project","main":".open-next/worker.js"}',
+		});
+
+		await expect(
+			runCf(["migrate", "--wrangler-config", "app/custom.wrangler.jsonc"])
+		).rejects.toThrow(/OpenNext builds are not supported by cf/);
+		expect(mocks.migrateWranglerConfig).not.toHaveBeenCalled();
+		expect(mocks.migrateBundler).not.toHaveBeenCalled();
 		expect(std.err).not.toContain("Using the");
 	});
 
