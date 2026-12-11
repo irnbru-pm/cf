@@ -19,6 +19,7 @@ import {
 } from "#lib/body-parser.js";
 import { validateBodyUnions } from "#lib/body-unions.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -33,6 +34,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The based_on.profile_revision field",
 		})
+		.coerce(
+			"based-on-profile-revision",
+			finiteNumber("--based-on-profile-revision")
+		)
 		.option("based-on-topic-fingerprint", {
 			type: "string",
 			description: "The based_on.topic_fingerprint field",
@@ -62,6 +67,12 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			array: true,
 			description: "The definition.criterion_selections.remove field",
 		})
+		.option("definition-event-source", {
+			type: "string",
+			description:
+				"The event datasets the PIR searches: `operational` (the default) or `analytics`. Its event query only fits datasets of this kind. Required when replacing the definition of an `analytics` PIR.",
+			choices: ["operational", "analytics"],
+		})
 		.option("definition-mode", {
 			type: "string",
 			description: "The definition.mode field",
@@ -80,6 +91,10 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "number",
 			description: "The definition.schema_version field",
 		})
+		.coerce(
+			"definition-schema-version",
+			finiteNumber("--definition-schema-version")
+		)
 		.option("definition-selections-actor-notes", {
 			type: "string",
 			description: "The definition.selections.actor_notes field",
@@ -223,6 +238,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"Hours between digests: 6, 12, or 24. Used only when `notification_mode` is `digest`.",
 			default: 24,
 		})
+		.coerce("digest-interval-hours", finiteNumber("--digest-interval-hours"))
 		.option("intent-clauses", {
 			type: "string",
 			description:
@@ -296,6 +312,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "The priority field",
 			default: 0,
 		})
+		.coerce("priority", finiteNumber("--priority"))
 		.option("query-branches", {
 			type: "string",
 			description:
@@ -306,6 +323,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description:
 				"Ignored. Accepted so a PIR read from the API can be sent back unchanged.",
 		})
+		.coerce("query-version", finiteNumber("--query-version"))
 		.option("query-source", {
 			type: "string",
 			description: "The query_source field",
@@ -438,6 +456,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				"definition-additional-criteria",
 				"definition-criterion-selections-add",
 				"definition-criterion-selections-remove",
+				"definition-event-source",
 				"definition-mode",
 				"definition-question-mode",
 				"definition-question-value",
@@ -626,6 +645,7 @@ const bodyUnions: Parameters<typeof validateBodyUnions>[1] = [
 							required: [],
 							additionalProperties: false,
 						},
+						event_source: { enum: ["operational", "analytics"] },
 						mode: { enum: ["managed"] },
 						question: {
 							anyOf: [
@@ -1002,6 +1022,7 @@ const bodyUnions: Parameters<typeof validateBodyUnions>[1] = [
 				schema: {
 					type: "object",
 					properties: {
+						event_source: { enum: ["operational", "analytics"] },
 						mode: { enum: ["custom"] },
 						question: { type: "string" },
 						relevance_criteria: {
@@ -1371,6 +1392,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				classification: {
 					safeFlags: [
 						"dataset-scope-type",
+						"definition-event-source",
 						"definition-mode",
 						"definition-question-mode",
 						"definition-selections-actor-types-mode",
@@ -1424,6 +1446,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 													remove:
 														argv["definition-criterion-selections-remove"],
 												},
+												event_source: argv["definition-event-source"],
 												mode: argv["definition-mode"],
 												question: {
 													mode: argv["definition-question-mode"],
@@ -1585,6 +1608,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 							add: argv["definition-criterion-selections-add"],
 							remove: argv["definition-criterion-selections-remove"],
 						},
+						event_source: argv["definition-event-source"],
 						mode: argv["definition-mode"],
 						question: {
 							mode: argv["definition-question-mode"],

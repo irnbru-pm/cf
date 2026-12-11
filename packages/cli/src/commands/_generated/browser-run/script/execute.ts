@@ -12,6 +12,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -32,7 +33,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("code", {
 			type: "string",
 			description:
-				"Function body executed against the selected library's runner.",
+				"A sync or async function expression, not a function body. Its return value is the result, and a returned promise is awaited first. Puppeteer passes { page, browser, request }, Playwright passes { page, context, browser, request }, and CDP passes { send, on, off, sessionId, targetId, request }.",
 		})
 		.option("library", {
 			type: "string",
@@ -50,6 +51,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			description: "Maximum script run time in milliseconds.",
 			default: 60000,
 		})
+		.coerce("timeout", finiteNumber("--timeout"))
 		.option("dry-run", {
 			type: "boolean",
 			description: "Validate and show what would happen without executing",
@@ -87,7 +89,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv["code"] === undefined) {
 						argv["code"] = await promptForRequiredField(
 							"code",
-							"Function body executed against the selected library's runner."
+							"A sync or async function expression, not a function body. Its return value is the result, and a returned promise is awaited first. Puppeteer passes { page, browser, request }, Playwright passes { page, context, browser, request }, and CDP passes { send, on, off, sessionId, targetId, request }."
 						);
 					}
 				};

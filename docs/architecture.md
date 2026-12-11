@@ -275,7 +275,7 @@ from the running cf's, and never create missing ones
 | `ui/theme.ts`         | background-neutral semantic colour palette and Chalk wrapper                                                                                                                                                                                                                                                                                                                                           |
 | `ui/format.ts`        | one-line `success`, `warning`, and `hint` helpers                                                                                                                                                                                                                                                                                                                                                      |
 | `ui/log.ts`           | stderr messages: clack notices (hidden by `--quiet`), warnings and flow lines, each notice or warning optionally followed by copyable commands; not re-exported from `ui/index.ts`                                                                                                                                                                                                                     |
-| `input-validation.ts` | Reads files from paths supplied to upload flags                                                                                                                                                                                                                                                                                                                                                        |
+| `input-validation.ts` | Reads files from paths supplied to upload flags; `finiteNumber` rejects non-finite values for number flags                                                                                                                                                                                                                                                                                             |
 | `resolve.ts`          | URL templating (path-param substitution), `isId`, `isValidDomainName`                                                                                                                                                                                                                                                                                                                                  |
 
 ## Critical Invariants
@@ -446,7 +446,7 @@ Autoconfig owns the dev/build command choice, including Vite versus Vite+.
 Autoconfig reports command-readiness problems as data so inspection can recognize
 configured projects before dependencies are installed. cf raises those problems
 before executing a development or build command. Autoconfig owns the minimum
-Vite plugin version for auth-profile support (`^2.0.0`).
+Vite plugin version (`^2.0.0`).
 Pages detection and migration checks take precedence over native fallbacks.
 Other unsupported frameworks can use a native fallback after the project has
 been configured for cf; their automatic setup restrictions still apply.
@@ -806,6 +806,19 @@ path that bypasses the client's response decoding and uses
 the body verbatim to stdout. `--text` flips `binary` endpoints to UTF-8 decoded
 mode at runtime; `text` endpoints decode by default.
 
+API HTTP 429 failures write one compact JSON object (also a valid NDJSON
+record) to non-TTY stderr. Identify it by `type: "rate_limit_error"`. It
+contains `status: 429`, `errors`, and `messages`; each API entry carries its
+`code` and/or `message` when available. For API client errors with no structured
+entries, `message` carries a bounded text diagnostic. Optional fields are
+omitted when unavailable: `retryAfter`, `rateLimit`, and `rateLimitPolicy` are the original
+header values; `retryAfterMs` is the normalized delay from valid `Retry-After`
+seconds or an HTTP date, not the CLI's local backoff. `requestId` and `cfRay`
+carry correlation headers. `attempts` counts sends for the failed request,
+including the initial send. The deploy library only exposes a subset of these
+fields. Stdout and the nonzero exit status are unchanged. On a terminal,
+stderr instead explains whether the server provided a retry time.
+
 ### List pagination (intentional divergence)
 
 `cf <product> list` returns a single API page. cf does NOT
@@ -981,8 +994,14 @@ plugin that generates the commands, and `@cloudflare/forge/plugin`, the
 library the plugin is written with — is on npm as [`@cloudflare/forge`](https://www.npmjs.com/package/@cloudflare/forge), with
 the native binary split into six per-platform `optionalDependencies`
 (`@cloudflare/forge-<os>-<cpu>`). `packages/cli/package.json` pins an exact
-version. `build-output-utils`, `config`, `containers-shared`, `workers-auth`,
-`workers-utils`, and `deploy-helpers` are installed from npm at exact versions.
+version. The workers-sdk packages bundled into cf, such as `containers-shared`,
+`workers-auth`, `workers-utils`, and `deploy-helpers`, are installed from npm at
+exact versions. cf's runtime dependencies `build-output-utils`, `config`,
+`runtime-types`, and `miniflare` use caret ranges, so a project that also
+installs `@cloudflare/vite-plugin` can share the plugin's copies. Renovate
+updates only the lockfile and never changes these ranges, so the minimum
+versions stay low. Raise a minimum by hand when cf needs a newer release,
+including a new major.
 Dependency patches are registered in `pnpm-workspace.yaml` under
 `patchedDependencies`; workers-auth is not patched.
 

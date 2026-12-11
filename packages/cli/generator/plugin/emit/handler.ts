@@ -5,6 +5,7 @@ import {
 	type Arg,
 	bodyOptions,
 	bodyPath,
+	hasNumberInputs,
 	headerArgs,
 	isBody,
 	isPath,
@@ -234,9 +235,9 @@ export function dryRun(ctx: Ctx): string[] {
 	const d = ctx.derived;
 	const op = ctx.op;
 	const positional = positionals(d);
-	const sensitive = op.bodyParams
-		.filter((p) => p.sensitive)
-		.map((p) => [...p.apiFieldPath]);
+	const sensitive =
+		op.arrayBodySensitivePaths ??
+		op.bodyParams.filter((p) => p.sensitive).map((p) => [...p.apiFieldPath]);
 	const param = (name: string) => {
 		const q = quote(name);
 		return `\${argv[${q}] == null ? '<${name}>' : encodeURIComponent(String(argv[${q}]))}`;
@@ -1168,6 +1169,9 @@ export function imports(ctx: Ctx): Imports {
 	}
 	if (d.multipartFileFields.length > 0) {
 		i.from(`${lib}/input-validation.js`, ["readMultipartFile"]);
+	}
+	if (hasNumberInputs(d)) {
+		i.from(`${lib}/input-validation.js`, ["finiteNumber"]);
 	}
 	if (d.hasBody || d.hasBodyParams) {
 		const names: string[] = [];

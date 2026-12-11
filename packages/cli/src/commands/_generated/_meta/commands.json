@@ -11643,6 +11643,24 @@
 					"description": "Minimum similarity score a chunk must reach to be returned. Defaults to 0.4."
 				},
 				{
+					"name": "search-for-agents-hostname",
+					"type": "string",
+					"required": false,
+					"description": "Canonical DNS hostname served by Search for Agents."
+				},
+				{
+					"name": "search-for-agents-zone-id",
+					"type": "string",
+					"required": false,
+					"description": "Zone ID of the hostname."
+				},
+				{
+					"name": "search-for-agents-zone-name",
+					"type": "string",
+					"required": false,
+					"description": "Name of the zone that owns the hostname."
+				},
+				{
 					"name": "source",
 					"type": "string",
 					"required": false,
@@ -14295,6 +14313,24 @@
 					"type": "number",
 					"required": false,
 					"description": "Minimum similarity score a chunk must reach to be returned. Defaults to 0.4."
+				},
+				{
+					"name": "search-for-agents-hostname",
+					"type": "string",
+					"required": false,
+					"description": "Canonical DNS hostname served by Search for Agents."
+				},
+				{
+					"name": "search-for-agents-zone-id",
+					"type": "string",
+					"required": false,
+					"description": "Zone ID of the hostname."
+				},
+				{
+					"name": "search-for-agents-zone-name",
+					"type": "string",
+					"required": false,
+					"description": "Name of the zone that owns the hostname."
 				},
 				{
 					"name": "source",
@@ -24813,7 +24849,7 @@
 					"name": "wait-for-timeout",
 					"type": "number",
 					"required": false,
-					"description": "Waits for a specified timeout before continuing."
+					"description": "Waits for a specified timeout before continuing. Must be less than `actionTimeout`, which is 60000 ms when unset."
 				},
 				{
 					"name": "dry-run",
@@ -25043,7 +25079,7 @@
 					"name": "wait-for-timeout",
 					"type": "number",
 					"required": false,
-					"description": "Waits for a specified timeout before continuing."
+					"description": "Waits for a specified timeout before continuing. Must be less than `actionTimeout`, which is 60000 ms when unset."
 				},
 				{
 					"name": "dry-run",
@@ -25297,7 +25333,7 @@
 					"name": "wait-for-timeout",
 					"type": "number",
 					"required": false,
-					"description": "Waits for a specified timeout before continuing."
+					"description": "Waits for a specified timeout before continuing. Must be less than `actionTimeout`, which is 60000 ms when unset."
 				},
 				{
 					"name": "dry-run",
@@ -25541,7 +25577,7 @@
 					"name": "wait-for-timeout",
 					"type": "number",
 					"required": false,
-					"description": "Waits for a specified timeout before continuing."
+					"description": "Waits for a specified timeout before continuing. Must be less than `actionTimeout`, which is 60000 ms when unset."
 				},
 				{
 					"name": "dry-run",
@@ -25771,7 +25807,7 @@
 					"name": "wait-for-timeout",
 					"type": "number",
 					"required": false,
-					"description": "Waits for a specified timeout before continuing."
+					"description": "Waits for a specified timeout before continuing. Must be less than `actionTimeout`, which is 60000 ms when unset."
 				},
 				{
 					"name": "dry-run",
@@ -26128,7 +26164,7 @@
 					"name": "wait-for-timeout",
 					"type": "number",
 					"required": false,
-					"description": "Waits for a specified timeout before continuing."
+					"description": "Waits for a specified timeout before continuing. Must be less than `actionTimeout`, which is 60000 ms when unset."
 				},
 				{
 					"name": "dry-run",
@@ -26371,7 +26407,7 @@
 					"name": "wait-for-timeout",
 					"type": "number",
 					"required": false,
-					"description": "Waits for a specified timeout before continuing."
+					"description": "Waits for a specified timeout before continuing. Must be less than `actionTimeout`, which is 60000 ms when unset."
 				},
 				{
 					"name": "dry-run",
@@ -26693,7 +26729,7 @@
 					"name": "wait-for-timeout",
 					"type": "number",
 					"required": false,
-					"description": "Waits for a specified timeout before continuing."
+					"description": "Waits for a specified timeout before continuing. Must be less than `actionTimeout`, which is 60000 ms when unset."
 				},
 				{
 					"name": "dry-run",
@@ -27204,7 +27240,7 @@
 					"name": "wait-for-timeout",
 					"type": "number",
 					"required": false,
-					"description": "Waits for a specified timeout before continuing."
+					"description": "Waits for a specified timeout before continuing. Must be less than `actionTimeout`, which is 60000 ms when unset."
 				},
 				{
 					"name": "dry-run",
@@ -27341,7 +27377,7 @@
 					"name": "code",
 					"type": "string",
 					"required": true,
-					"description": "Function body executed against the selected library's runner."
+					"description": "A sync or async function expression, not a function body. Its return value is the result, and a returned promise is awaited first. Puppeteer passes { page, browser, request }, Playwright passes { page, context, browser, request }, and CDP passes { send, on, off, sessionId, targetId, request }."
 				},
 				{
 					"name": "library",
@@ -27406,7 +27442,7 @@
 					"name": "code",
 					"type": "string",
 					"required": true,
-					"description": "Function body executed against the selected library's runner."
+					"description": "A sync or async function expression, not a function body. Its return value is the result, and a returned promise is awaited first. Puppeteer passes { page, browser, request }, Playwright passes { page, context, browser, request }, and CDP passes { send, on, off, sessionId, targetId, request }."
 				},
 				{
 					"name": "library",
@@ -31175,6 +31211,13 @@
 					"description": "The definition.criterion_selections.remove field"
 				},
 				{
+					"name": "definition-event-source",
+					"type": "string",
+					"required": false,
+					"description": "The event datasets the PIR searches: `operational` (the default) or `analytics`. Its event query only fits datasets of this kind. Required when replacing the definition of an `analytics` PIR.",
+					"enum": ["operational", "analytics"]
+				},
+				{
 					"name": "definition-mode",
 					"type": "string",
 					"required": false,
@@ -32591,7 +32634,7 @@
 			"command": "cf cloudforce-one priority-intelligence resolve",
 			"name": "resolve",
 			"fullPath": ["cloudforce-one", "priority-intelligence", "resolve"],
-			"description": "Returns the requirement and event query that saving `definition` would generate, using the account's current organization profile and topic. `resolved.issues` lists problems that would block saving, and `resolved.notices` inputs that would be ignored. Search events with `resolved.event_plan.branches`: a beta value for running searches, not a stable contract, which changes whenever a topic's event rules change. Show `resolved.event_plan.rules[].explanation` to explain matches. Send `resolved.based_on` with the save so it fails with 409 if the profile or topic changes in between. Nothing is saved, and no model is called.",
+			"description": "Returns the requirement and event query that saving `definition` would generate, using the account's current organization profile and topic. `resolved.issues` lists problems that would block saving, and `resolved.notices` inputs that would be ignored. The query is compiled for `resolved.event_source`, `operational` unless `definition.event_source` is `analytics`: search only datasets of that kind. Analytics events have no tags, so their CVEs are matched in event text. Search events with `resolved.event_plan.branches`: a beta value for running searches, not a stable contract, which changes whenever a topic's event rules change. Show `resolved.event_plan.rules[].explanation` to explain matches. Send `resolved.based_on` with the save so it fails with 409 if the profile or topic changes in between. Nothing is saved, and no model is called.",
 			"summary": "Resolve structured PIR answers without saving",
 			"usage": "cf cloudforce-one priority-intelligence resolve [options]",
 			"arguments": [],
@@ -32613,6 +32656,13 @@
 					"type": "string",
 					"required": false,
 					"description": "The definition.criterion_selections.remove field"
+				},
+				{
+					"name": "definition-event-source",
+					"type": "string",
+					"required": false,
+					"description": "The event datasets the PIR searches: `operational` (the default) or `analytics`. Its event query only fits datasets of this kind. Required when replacing the definition of an `analytics` PIR.",
+					"enum": ["operational", "analytics"]
 				},
 				{
 					"name": "definition-mode",
@@ -32927,6 +32977,13 @@
 					"type": "string",
 					"required": false,
 					"description": "The definition.criterion_selections.remove field"
+				},
+				{
+					"name": "definition-event-source",
+					"type": "string",
+					"required": false,
+					"description": "The event datasets the PIR searches: `operational` (the default) or `analytics`. Its event query only fits datasets of this kind. Required when replacing the definition of an `analytics` PIR.",
+					"enum": ["operational", "analytics"]
 				},
 				{
 					"name": "definition-mode",
@@ -38564,7 +38621,7 @@
 					"name": "search-branches",
 					"type": "string",
 					"required": false,
-					"description": "JSON-encoded. OR branches of structured search filters. Filters within a branch are AND'd, branches are OR'd, and the result is AND'd with `search`: `AND(search) AND OR(AND(branch 1), ...)`. Max 8 branches of 1-10 conditions each. Not supported for analytics datasets, and `indicator` filters are not yet supported inside branches. Cursor pages carry the original branches, so do not resend them with `cursor`."
+					"description": "JSON-encoded. OR branches of structured search filters. Filters within a branch are AND'd, branches are OR'd, and the result is AND'd with `search`: `AND(search) AND OR(AND(branch 1), ...)`. Max 8 branches of 1-10 conditions each. On analytics datasets, branches can't filter on `tags`, and on other datasets `indicator` filters are not yet supported inside branches. Cursor pages carry the original branches, so do not resend them with `cursor`."
 				},
 				{
 					"name": "page",
@@ -38718,6 +38775,12 @@
 					"default": false
 				},
 				{
+					"name": "display-json",
+					"type": "string",
+					"required": false,
+					"description": "Opaque JSON object string owned by the dashboard, holding display settings for the saved view such as added charts. It is not part of the query and does not affect alerts. Example: {\"version\":1,\"charts\":[\"top:ATTACKER\",\"time:ATTACKER:APT%2028\"]}. At most 16 KB (16,384 bytes)."
+				},
+				{
 					"name": "name",
 					"type": "string",
 					"required": true,
@@ -38843,6 +38906,12 @@
 					"type": "boolean",
 					"required": false,
 					"description": "Deprecated and ignored: saved-query alerting and rules were removed."
+				},
+				{
+					"name": "display-json",
+					"type": "string",
+					"required": false,
+					"description": "Opaque JSON object string owned by the dashboard, holding display settings for the saved view such as added charts. It is not part of the query and does not affect alerts. Example: {\"version\":1,\"charts\":[\"top:ATTACKER\",\"time:ATTACKER:APT%2028\"]}. At most 16 KB (16,384 bytes). Omit to leave unchanged; null clears it."
 				},
 				{
 					"name": "name",
@@ -39217,7 +39286,7 @@
 					"name": "search-branches",
 					"type": "string",
 					"required": false,
-					"description": "OR branches of structured search filters. Filters within a branch are AND'd, branches are OR'd, and the result is AND'd with `search`: `AND(search) AND OR(AND(branch 1), ...)`. Max 8 branches of 1-10 conditions each. Not supported for analytics datasets, and `indicator` filters are not yet supported inside branches. Cursor pages carry the original branches, so do not resend them with `cursor`. Provide as a JSON array of arrays. Shape: [[({\"field\": \"attacker\" | \"attackerCountry\" | \"category\" | ...more, \"op\": \"equals\" | \"not\" | \"gt\" | ...more, \"value\": string} | ...more)]]."
+					"description": "OR branches of structured search filters. Filters within a branch are AND'd, branches are OR'd, and the result is AND'd with `search`: `AND(search) AND OR(AND(branch 1), ...)`. Max 8 branches of 1-10 conditions each. On analytics datasets, branches can't filter on `tags`, and on other datasets `indicator` filters are not yet supported inside branches. Cursor pages carry the original branches, so do not resend them with `cursor`. Provide as a JSON array of arrays. Shape: [[({\"field\": \"attacker\" | \"attackerCountry\" | \"category\" | ...more, \"op\": \"equals\" | \"not\" | \"gt\" | ...more, \"value\": string} | ...more)]]."
 				},
 				{
 					"name": "dry-run",
@@ -44767,6 +44836,13 @@
 			],
 			"options": [
 				{
+					"name": "tty",
+					"alias": "t",
+					"type": "boolean",
+					"required": false,
+					"description": "Allocate a pseudo-terminal. By default, one is allocated when stdin and stdout are terminals"
+				},
+				{
 					"name": "stdio",
 					"type": "boolean",
 					"required": false,
@@ -47581,6 +47657,19 @@
 					"required": false,
 					"description": "Rollout strategy for Container changes. Immediate rolls out to all instances in one step; none leaves deployed Containers unchanged.",
 					"enum": ["immediate", "gradual", "none"]
+				},
+				{
+					"name": "durable-objects-code-update-mode",
+					"type": "string",
+					"required": false,
+					"description": "How to apply Durable Object code updates. `immediate` resets active objects and applies the new code right away. `deferred` lets active objects keep running their current code until they hibernate or the maximum delay passes.",
+					"enum": ["immediate", "deferred"]
+				},
+				{
+					"name": "durable-objects-code-update-max-delay",
+					"type": "number",
+					"required": false,
+					"description": "Maximum number of seconds, up to 86400, that an active Durable Object can keep running its current code before it resets and adopts the new code. Only valid with `deferred`. When omitted, the default maximum delay applies."
 				}
 			]
 		},
@@ -93413,6 +93502,12 @@
 					"description": "Number of seconds to delay delivery of all messages to consumers."
 				},
 				{
+					"name": "settings-delivery-paused",
+					"type": "boolean",
+					"required": false,
+					"description": "Indicates if this queue will attempt delivery of messages to any attached consumers."
+				},
+				{
 					"name": "settings-message-retention-period",
 					"type": "number",
 					"required": false,
@@ -93519,13 +93614,13 @@
 					"name": "settings-delivery-paused",
 					"type": "boolean",
 					"required": false,
-					"description": "Indicates if message delivery to consumers is currently paused."
+					"description": "Indicates if this queue will attempt delivery of messages to any attached consumers."
 				},
 				{
 					"name": "settings-message-retention-period",
 					"type": "number",
 					"required": false,
-					"description": "Number of seconds after which an unconsumed message will be delayed."
+					"description": "Number of seconds to retain unconsumed messages before they expire. The maximum is 86400 seconds (24 hours) on the Workers Free plan."
 				},
 				{
 					"name": "dry-run",
@@ -158812,25 +158907,25 @@
 					"name": "name",
 					"type": "string",
 					"required": false,
-					"description": "Display name (e.g. an OU or account name), mutable. Optional; empty by default."
+					"description": "Full replacement display name."
 				},
 				{
 					"name": "native-id",
 					"type": "string",
 					"required": true,
-					"description": "Cloud-native identifier of this node, unique within the structure; the parent-reference target. Shape depends on the structure's application. Immutable after create."
+					"description": "Cloud-native identifier. Must match the existing immutable value."
 				},
 				{
 					"name": "node-kind",
 					"type": "string",
 					"required": true,
-					"description": "Position in the tree. Legal values depend on the structure's application (aws: root/ou/account; cloudflare: org/account/zone). At most one root per structure. Immutable after create."
+					"description": "Position in the tree. Must match the existing immutable value."
 				},
 				{
 					"name": "parent",
 					"type": "string",
 					"required": false,
-					"description": "Native ID of this node's parent. Required for non-root nodes and omitted for the root. The parent must be in the same structure and able to contain this node kind."
+					"description": "Full replacement parent native ID; omit for the root."
 				},
 				{
 					"name": "dry-run",

@@ -18,6 +18,7 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -59,7 +60,9 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		})
 		.option("order-by", { type: "string", description: "The orderBy field" })
 		.option("page", { type: "number", description: "The page field" })
+		.coerce("page", finiteNumber("--page"))
 		.option("page-size", { type: "number", description: "The pageSize field" })
+		.coerce("page-size", finiteNumber("--page-size"))
 		.option("search", {
 			type: "string",
 			description:
@@ -68,7 +71,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 		.option("search-branches", {
 			type: "string",
 			description:
-				'OR branches of structured search filters. Filters within a branch are AND\'d, branches are OR\'d, and the result is AND\'d with `search`: `AND(search) AND OR(AND(branch 1), ...)`. Max 8 branches of 1-10 conditions each. Not supported for analytics datasets, and `indicator` filters are not yet supported inside branches. Cursor pages carry the original branches, so do not resend them with `cursor`. Provide as a JSON array of arrays. Shape: [[({"field": "attacker" | "attackerCountry" | "category" | ...more, "op": "equals" | "not" | "gt" | ...more, "value": string} | ...more)]].',
+				'OR branches of structured search filters. Filters within a branch are AND\'d, branches are OR\'d, and the result is AND\'d with `search`: `AND(search) AND OR(AND(branch 1), ...)`. Max 8 branches of 1-10 conditions each. On analytics datasets, branches can\'t filter on `tags`, and on other datasets `indicator` filters are not yet supported inside branches. Cursor pages carry the original branches, so do not resend them with `cursor`. Provide as a JSON array of arrays. Shape: [[({"field": "attacker" | "attackerCountry" | "category" | ...more, "op": "equals" | "not" | "gt" | ...more, "value": string} | ...more)]].',
 		})
 		.option("dry-run", {
 			type: "boolean",
