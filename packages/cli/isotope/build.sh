@@ -17,7 +17,7 @@ xcrun clang++ -std=c++17 -arch arm64 -mmacosx-version-min=27.0 -fobjc-arc -frame
 python3 - "$app" <<'PY'
 import plistlib,sys
 with open(sys.argv[1]+"/Contents/Info.plist","wb") as f:
-    plistlib.dump(dict(CFBundleIdentifier="dev.mxcl.irnbru.cf",CFBundleName="Cf",CFBundleExecutable="cf",CFBundlePackageType="APPL",CFBundleVersion="1",CFBundleShortVersionString="1.0.0",LSMinimumSystemVersion="27.0"),f)
+    plistlib.dump(dict(CFBundleIdentifier="dev.mxcl.irnbru.cf",CFBundleName="Cf",CFBundleExecutable="cf",CFBundlePackageType="APPL",CFBundleVersion="1",CFBundleShortVersionString="1.1.0",LSMinimumSystemVersion="27.0"),f)
 PY
 identity='Developer ID Application: Max Howell (ZU76A67LGU)'
 codesign -f -s "$identity" --timestamp --options runtime --entitlements packages/cli/isotope/node.entitlements -i dev.mxcl.irnbru.cf.node "$app/Contents/Helpers/node"

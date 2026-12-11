@@ -56,11 +56,14 @@ await build({
 		{
 			name: "isotope",
 			setup(b) {
-				b.onResolve({ filter: /^undici$/ }, (args) => {
-					if (args.importer.includes("/@cloudflare/workers-auth/")) {
-						return { path: path.join(here, "oauth-transport.ts") };
+				b.onResolve(
+					{ filter: /^(undici|@cloudflare\/workers-utils\/http-transport)$/ },
+					(args) => {
+						if (args.importer.includes("/@cloudflare/workers-auth/")) {
+							return { path: path.join(here, "oauth-transport.ts") };
+						}
 					}
-				});
+				);
 				b.onResolve({ filter: /^irnbru:commands$/ }, (args) => ({
 					path: args.path,
 					namespace: "registry",

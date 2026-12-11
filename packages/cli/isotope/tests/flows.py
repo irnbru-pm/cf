@@ -16,7 +16,8 @@ profiles = {}
 
 def run(args, profile, operation, permitted=True, *, invalid_reply=False):
     parent, child = socket.socketpair()
-    cmd = [node, "--require", transport, script, *args]
+    cmd = ["/usr/bin/sandbox-exec", "-p", "(version 1)(allow default)(deny network-outbound (remote ip))",
+           node, "--require", transport, script, *args]
     bootstrap = "import os,sys;os.dup2(int(sys.argv[1]),3,inheritable=True);os.execv(sys.argv[2],sys.argv[2:])"
     with parent, child, subprocess.Popen(
         [sys.executable, "-c", bootstrap, str(child.fileno()), *cmd],
@@ -25,27 +26,31 @@ def run(args, profile, operation, permitted=True, *, invalid_reply=False):
         child.close()
         parent.settimeout(12)
         ops = []
-        with parent.makefile("rb") as stream:
-            while header := stream.read(4):
-                size, = struct.unpack(">I", header)
-                assert 0 < size <= 262144
-                req = json.loads(stream.read(size))
-                assert (req["profile"], req["operation"]) == (profile, operation), req.keys()
-                ops.append(req["op"])
-                reply = {"ok": permitted}
-                if permitted:
-                    if req["op"] == "use":
-                        reply["value"] = {} if invalid_reply else profiles.get(profile)
-                    else:
-                        assert req["expected"] == profiles.get(profile)
-                        if req["op"] == "save":
-                            profiles[profile] = req["value"]
+        try:
+            with parent.makefile("rb") as stream:
+                while header := stream.read(4):
+                    size, = struct.unpack(">I", header)
+                    assert 0 < size <= 262144
+                    req = json.loads(stream.read(size))
+                    assert (req["profile"], req["operation"]) == (profile, operation), req.keys()
+                    ops.append(req["op"])
+                    reply = {"ok": permitted}
+                    if permitted:
+                        if req["op"] == "use":
+                            reply["value"] = {} if invalid_reply else profiles.get(profile)
                         else:
-                            assert req["op"] == "delete"
-                            profiles.pop(profile)
-                data = json.dumps(reply).encode()
-                parent.sendall(struct.pack(">I",len(data)) + data)
-        out, err = proc.communicate(timeout=12)
+                            assert req["expected"] == profiles.get(profile)
+                            if req["op"] == "save":
+                                profiles[profile] = req["value"]
+                            else:
+                                assert req["op"] == "delete"
+                                profiles.pop(profile)
+                    data = json.dumps(reply).encode()
+                    parent.sendall(struct.pack(">I",len(data)) + data)
+            out, err = proc.communicate(timeout=12)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
         assert (proc.returncode == 0) == (permitted and not invalid_reply), (out, err)
         if invalid_reply:
             assert b"Invalid IrnBru reply" in err, err
