@@ -11,7 +11,7 @@ const commands = generatedCommands as Record<
 
 async function main(args: string[]) {
 	if (args.length === 1 && args[0] === "--version") {
-		console.log("1.0.0-irnbru.1");
+		console.log("1.1.0-irnbru.1");
 		return;
 	}
 	const names = Object.keys(commands);
