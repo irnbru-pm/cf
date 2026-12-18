@@ -15,10 +15,12 @@ export NODE_OPTIONS="--require=$PWD/preload.cjs" CLOUDFLARE_API_TOKEN=fixture
 [[ $("$cf" --version) == 1.2.0-irnbru.1 ]]
 "$cf" zones list --dry-run | grep 'api.cloudflare.com/client/v4/zones' >/dev/null
 "$cf" zones delete --zone 0123456789abcdef0123456789abcdef --dry-run | grep DELETE >/dev/null
-if "$cf" zones list >message 2>&1; then exit 1; fi
-grep -Eq 'compatible IrnBru helper|Target does not match its required identity' message
-if "$cf" auth login >message 2>&1; then exit 1; fi
-grep -Eq 'compatible IrnBru helper|Target does not match its required identity' message
+# Exercise the launcher's unavailable-helper path independently of the host's installed helper.
+without_helper=(/usr/bin/sandbox-exec -p '(version 1)(allow default)(deny mach-lookup (global-name "dev.mxcl.irnbru.cf-approval"))')
+if "${without_helper[@]}" "$cf" zones list >message 2>&1; then exit 1; fi
+grep -qF 'compatible IrnBru helper' message
+if "${without_helper[@]}" "$cf" auth login >message 2>&1; then exit 1; fi
+grep -qF 'compatible IrnBru helper' message
 if "$cf" workers dev >message 2>&1; then exit 1; fi
 if "$cf" zones list --profile ../escape --dry-run >message 2>&1; then exit 1; fi
 echo ' ' >> "$app/Contents/Resources/cf.cjs"
