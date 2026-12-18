@@ -16,7 +16,7 @@ import { runWithTelemetry } from "#lib/telemetry/index.js";
 function builder(yargs: Argv<CommonYargsOptions>) {
 	return yargs
 		.usage(
-			"$0 tenants accounts list\n\nLists all Cloudflare accounts across this tenant's hierarchy using the legacy Account response shape. Use `GET /organizations/{organization_id}/accounts` to list only accounts immediately attached to a specific Organization using the modern Account response shape. Use `page_token` and `page_size` for cursor pagination."
+			"$0 tenants accounts list\n\nLists all Cloudflare accounts across this tenant's hierarchy using the legacy Account response shape. Use `GET /organizations/{organization_id}/accounts` to list accounts immediately attached to a specific Organization (or, with `include_descendants=true`, attached anywhere in its subtree) using the modern Account response shape. `include_descendants` does not apply to this endpoint. Use `page_token` and `page_size` for cursor pagination."
 		)
 		.option("tenant-id", {
 			type: "string",
@@ -27,21 +27,25 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			type: "string",
 			description:
 				"(case-sensitive) Filter the list of accounts to where the account_pubname is equal to\na particular string.",
+			deprecated: true,
 		})
 		.option("account-pubname-starts-with", {
 			type: "string",
 			description:
 				"(case-insensitive) Filter the list of accounts to where the account_pubname starts with\na particular string.",
+			deprecated: true,
 		})
 		.option("account-pubname-ends-with", {
 			type: "string",
 			description:
 				"(case-insensitive) Filter the list of accounts to where the account_pubname ends with\na particular string.",
+			deprecated: true,
 		})
 		.option("account-pubname-contains", {
 			type: "string",
 			description:
 				"(case-insensitive) Filter the list of accounts to where the account_pubname contains\na particular string.",
+			deprecated: true,
 		})
 		.option("name", {
 			type: "string",

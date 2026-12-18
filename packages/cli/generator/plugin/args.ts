@@ -67,6 +67,7 @@ export interface Arg {
 	default?: Value;
 	nullable?: boolean;
 	required: boolean;
+	deprecated?: boolean;
 	positional: boolean;
 	origin: Origin;
 	/** The nearest optional body object containing this field. */
@@ -92,6 +93,16 @@ export function hasChoices(arg: Arg): boolean {
 
 export function bodyPath(arg: Arg): readonly string[] | undefined {
 	return arg.origin.in === "body" ? arg.origin.path : undefined;
+}
+
+export function requiredBooleanBodyLiteral(
+	arg: Arg,
+	op: OperationInfo
+): boolean | undefined {
+	const path = bodyPath(arg);
+	return path?.length === 1
+		? op.requiredBooleanBodyLiterals?.[path[0] ?? ""]
+		: undefined;
 }
 
 /**
@@ -178,6 +189,7 @@ export function optionDefaults(
 			a.origin.path[0] === op.bodyDiscriminator.field;
 		if (
 			a.default === undefined ||
+			requiredBooleanBodyLiteral(a, op) !== undefined ||
 			a.type === "array" ||
 			a.type === "objectArray" ||
 			a.type === "nestedArray" ||
@@ -701,7 +713,8 @@ function arg(
 	required: boolean,
 	positional: boolean,
 	origin: Origin,
-	cls: Classification
+	cls: Classification,
+	deprecated: boolean | undefined
 ): Arg {
 	return {
 		name,
@@ -710,6 +723,7 @@ function arg(
 		choices: undefined,
 		default: undefined,
 		required,
+		deprecated,
 		positional,
 		origin,
 		conflicts: undefined,
@@ -775,7 +789,8 @@ function pathParams(
 			defaultValue === undefined && truthy(o.nullish("required") ?? true),
 			positional,
 			{ in: "path", name: p },
-			cls
+			cls,
+			parameter?.deprecated
 		);
 		a.default = defaultValue;
 		out.push(a);
@@ -817,7 +832,8 @@ function queryParams(
 			required,
 			false,
 			{ in: "query", name: p.name },
-			classify(flagName(p.name), workers)
+			classify(flagName(p.name), workers),
+			p.deprecated
 		);
 		if (isEnum) {
 			a.choices = p.enumValues;
@@ -853,7 +869,8 @@ function headerParams(
 				hp.required,
 				false,
 				{ in: "header", name: hp.name },
-				cls
+				cls,
+				hp.deprecated
 			)
 		);
 	}
@@ -930,7 +947,8 @@ function bodyParams(
 				required,
 				true,
 				{ in: "body", path },
-				cls
+				cls,
+				bp.deprecated
 			);
 			if (bp.optionalParentPath !== null) {
 				a.optionalParentPath = bp.optionalParentPath;
@@ -997,7 +1015,8 @@ function bodyParams(
 			required,
 			false,
 			{ in: "body", path },
-			cls
+			cls,
+			bp.deprecated
 		);
 		if (bp.optionalParentPath !== null) {
 			a.optionalParentPath = bp.optionalParentPath;
