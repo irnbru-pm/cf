@@ -12,6 +12,7 @@ import {
 } from "#lib/auth.js";
 import { compactBody, parseBody, setNestedValue } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,62 +22,68 @@ import { fetchRawBytes, writeRawOutput } from "#lib/raw-fetch.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 browser-run script create\n\nAcquires a browser session and runs the provided code in it. The session stays open for reuse; close it with `DELETE /devtools/browser/:sessionId` or `browser.close()`, otherwise it ends at the idle timeout."
-		)
-		.option("keep-alive", {
-			type: "number",
-			description: "Keep-alive time in milliseconds",
-		})
+		),
+		{
+			"keep-alive": {
+				type: "number",
+				description: "Keep-alive time in milliseconds",
+				defaultDescription: "60000",
+			},
+			lab: {
+				type: "boolean",
+				description: "Use experimental browser.",
+				defaultDescription: "false",
+			},
+			recording: {
+				type: "boolean",
+				description:
+					"Record the browser session. Retrieve it with `GET /recording/:session_id`.",
+				defaultDescription: "false",
+			},
+			browser: {
+				type: "string",
+				description:
+					"Rendering backend for this script. Set to `kitesurf` to run it on Kitesurf (beta), which supports CDP only and rejects `keep_alive`, `lab` and `recording`.",
+				choices: ["kitesurf"],
+			},
+			code: {
+				type: "string",
+				description:
+					"A sync or async function expression, not a function body. Its return value is the result, and a returned promise is awaited first. Puppeteer passes { page, browser, request }, Playwright passes { page, context, browser, request }, and CDP passes { send, on, off, sessionId, targetId, request }. It cannot declare a top-level `console` of its own, because the runner provides one to capture its calls.",
+			},
+			library: {
+				type: "string",
+				description:
+					"Library the script runs with. Defaults to raw CDP when omitted.",
+				choices: ["playwright", "puppeteer"],
+			},
+			timeout: {
+				type: "number",
+				description: "Maximum script run time in milliseconds.",
+				defaultDescription: "60000",
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+			text: {
+				type: "boolean",
+				description:
+					"Decode the response body as UTF-8 text instead of writing raw bytes",
+				default: false,
+			},
+		}
+	)
 		.coerce("keep-alive", finiteNumber("--keep-alive"))
-		.option("lab", {
-			type: "boolean",
-			description: "Use experimental browser.",
-		})
-		.option("recording", {
-			type: "boolean",
-			description:
-				"Record the browser session. Retrieve it with `GET /recording/:session_id`.",
-		})
-		.option("browser", {
-			type: "string",
-			description:
-				"Rendering backend for this script. Set to `kitesurf` to run it on Kitesurf (beta), which supports CDP only and rejects `keep_alive`, `lab` and `recording`.",
-			choices: ["kitesurf"],
-		})
-		.option("code", {
-			type: "string",
-			description:
-				"A sync or async function expression, not a function body. Its return value is the result, and a returned promise is awaited first. Puppeteer passes { page, browser, request }, Playwright passes { page, context, browser, request }, and CDP passes { send, on, off, sessionId, targetId, request }.",
-		})
-		.option("library", {
-			type: "string",
-			description:
-				"Library the script runs with. Defaults to raw CDP when omitted.",
-			choices: ["playwright", "puppeteer"],
-		})
-		.option("timeout", {
-			type: "number",
-			description: "Maximum script run time in milliseconds.",
-			default: 60000,
-		})
-		.coerce("timeout", finiteNumber("--timeout"))
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
-		.option("text", {
-			type: "boolean",
-			description:
-				"Decode the response body as UTF-8 text instead of writing raw bytes",
-			default: false,
-		});
+		.coerce("timeout", finiteNumber("--timeout"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -112,7 +119,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					if (argv["code"] === undefined) {
 						argv["code"] = await promptForRequiredField(
 							"code",
-							"A sync or async function expression, not a function body. Its return value is the result, and a returned promise is awaited first. Puppeteer passes { page, browser, request }, Playwright passes { page, context, browser, request }, and CDP passes { send, on, off, sessionId, targetId, request }."
+							"A sync or async function expression, not a function body. Its return value is the result, and a returned promise is awaited first. Puppeteer passes { page, browser, request }, Playwright passes { page, context, browser, request }, and CDP passes { send, on, off, sessionId, targetId, request }. It cannot declare a top-level \`console\` of its own, because the runner provides one to capture its calls."
 						);
 					}
 				};
@@ -126,7 +133,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						local: argv.local,
 						persistTo: argv["persist-to"],
 						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/browser-rendering/script`,
+						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/browser-run/script`,
 						pathParams: {},
 						query: queryParams,
 						bodyKind: "json",
@@ -156,7 +163,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 					).toString();
 					const __cfRawBytes = await withProgress(`Creating`, async () =>
 						fetchRawBytes(
-							`/accounts/${accountId}/browser-rendering/script${qs ? "?" + qs : ""}`,
+							`/accounts/${accountId}/browser-run/script${qs ? "?" + qs : ""}`,
 							{
 								method: "POST",
 								local: argv.local === true,
@@ -188,7 +195,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				).toString();
 				const __cfRawBytes = await withProgress(`Creating`, async () =>
 					fetchRawBytes(
-						`/accounts/${accountId}/browser-rendering/script${qs ? "?" + qs : ""}`,
+						`/accounts/${accountId}/browser-run/script${qs ? "?" + qs : ""}`,
 						{
 							method: "POST",
 							local: argv.local === true,

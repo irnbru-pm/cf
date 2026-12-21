@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import yargs, { type CommandModule } from "yargs";
 import { derive } from "../../../../generator/plugin/args.js";
 import { compactBody, parseBody } from "../../../lib/body-parser.js";
+import { commandOptions } from "../../../lib/file-options.js";
 import {
 	bodyParam,
 	find,
@@ -110,7 +111,7 @@ describe("exact body-field overrides", () => {
 		);
 	});
 
-	it("preserves top-level overrides, including false defaults", () => {
+	it("ignores defaults for fields made required by an override", () => {
 		expect(
 			find(
 				args({
@@ -126,7 +127,7 @@ describe("exact body-field overrides", () => {
 			type: "enum",
 			choices: ["top"],
 			required: true,
-			default: false,
+			default: undefined,
 		});
 	});
 });
@@ -203,6 +204,7 @@ describe("emitted nested overrides and metadata", () => {
 				.replace("export default command;", "command;");
 			const formatDryRun = vi.fn();
 			const command = new Script(source).runInNewContext({
+				commandOptions,
 				compactBody,
 				parseBody,
 				formatDryRun,
@@ -228,11 +230,7 @@ describe("emitted nested overrides and metadata", () => {
 			] as const) {
 				const option = options.find((o) => o.name === flag);
 				expect(option?.required).toBe(false);
-				if (requiredParent) {
-					expect(option).toHaveProperty("default", value);
-				} else {
-					expect(option).not.toHaveProperty("default");
-				}
+				expect(option).toHaveProperty("default", value);
 			}
 			expect(options.find((o) => o.name === "settings-label")?.enum).toEqual([
 				"child",
@@ -241,15 +239,7 @@ describe("emitted nested overrides and metadata", () => {
 			await parse([]);
 			expect(formatDryRun).toHaveBeenLastCalledWith(
 				expect.objectContaining({
-					body: requiredParent
-						? {
-								settings: {
-									label: "child",
-									sibling: "sibling",
-									enabled: false,
-								},
-							}
-						: {},
+					body: requiredParent ? { settings: {} } : {},
 				})
 			);
 			await parse([

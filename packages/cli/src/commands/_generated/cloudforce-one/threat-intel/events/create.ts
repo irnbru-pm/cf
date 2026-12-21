@@ -18,6 +18,7 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -26,90 +27,85 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
+	return commandOptions(
+		yargs.usage(
 			"$0 cloudforce-one threat-intel events create\n\nCreates an event in the dataset given by `datasetId`. Omitting `datasetId` is deprecated: the event is created in the default Cloudforce One Threat Events dataset, and a future release will reject the request. To create a dataset, use `threat-intel datasets create`."
-		)
-		.option("account-id-body", {
-			type: "number",
-			description: "The accountId field",
-		})
+		),
+		{
+			"account-id-body": { type: "number", description: "The accountId field" },
+			attacker: { type: "string", description: "The attacker field" },
+			"attacker-country": {
+				type: "string",
+				description: "The attackerCountry field",
+			},
+			category: { type: "string", description: "The category field" },
+			"dataset-attributes": {
+				type: "string",
+				description:
+					'Dataset-specific attributes as a JSON object, at most 16 KiB when serialized. Accepted only for datasets that support event attributes. Provide as a JSON object. Shape: {"<key>": unknown}.',
+			},
+			"dataset-id": { type: "string", description: "The datasetId field" },
+			date: { type: "string", description: "The date field" },
+			event: { type: "string", description: "The event field" },
+			indicator: { type: "string", description: "The indicator field" },
+			"indicator-type": {
+				type: "string",
+				description: "The indicatorType field",
+			},
+			indicators: {
+				type: "string",
+				description:
+					'Array of indicators for this event. Supports multiple indicators per event for complex scenarios. Provide as a JSON array of objects. Shape: [{"indicatorType": string, "value": string}].',
+			},
+			insight: { type: "string", description: "The insight field" },
+			"raw-data": {
+				type: "string",
+				description:
+					'The raw.data field. Provide as a JSON object. Shape: {"<key>": unknown}.',
+			},
+			"raw-source": { type: "string", description: "The raw.source field" },
+			"raw-tlp": { type: "string", description: "The raw.tlp field" },
+			"source-resource-id": {
+				type: "string",
+				description: "The source.resourceId field",
+			},
+			"source-resource-type": {
+				type: "string",
+				description: "The source.resourceType field",
+				choices: ["article"],
+			},
+			"source-system": {
+				type: "string",
+				description: "The source.system field",
+				choices: ["threat-signals"],
+			},
+			"source-title": {
+				type: "string",
+				description:
+					"Threat Signals article title; null for historical provenance without a stored title.",
+			},
+			tags: { type: "string", array: true, description: "The tags field" },
+			"target-country": {
+				type: "string",
+				description: "The targetCountry field",
+			},
+			"target-industry": {
+				type: "string",
+				description: "The targetIndustry field",
+			},
+			tlp: { type: "string", description: "The tlp field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("account-id-body", finiteNumber("--account-id-body"))
-		.option("attacker", { type: "string", description: "The attacker field" })
-		.option("attacker-country", {
-			type: "string",
-			description: "The attackerCountry field",
-		})
-		.option("category", { type: "string", description: "The category field" })
-		.option("dataset-id", {
-			type: "string",
-			description: "The datasetId field",
-		})
-		.option("date", { type: "string", description: "The date field" })
-		.option("event", { type: "string", description: "The event field" })
-		.option("indicator", { type: "string", description: "The indicator field" })
-		.option("indicator-type", {
-			type: "string",
-			description: "The indicatorType field",
-		})
-		.option("indicators", {
-			type: "string",
-			description:
-				'Array of indicators for this event. Supports multiple indicators per event for complex scenarios. Provide as a JSON array of objects. Shape: [{"indicatorType": string, "value": string}].',
-		})
-		.option("insight", { type: "string", description: "The insight field" })
-		.option("raw-data", {
-			type: "string",
-			description:
-				'The raw.data field. Provide as a JSON object. Shape: {"<key>": unknown}.',
-		})
-		.option("raw-source", {
-			type: "string",
-			description: "The raw.source field",
-		})
-		.option("raw-tlp", { type: "string", description: "The raw.tlp field" })
-		.option("source-resource-id", {
-			type: "string",
-			description: "The source.resourceId field",
-		})
-		.option("source-resource-type", {
-			type: "string",
-			description: "The source.resourceType field",
-			choices: ["article"],
-		})
-		.option("source-system", {
-			type: "string",
-			description: "The source.system field",
-			choices: ["threat-signals"],
-		})
-		.option("source-title", {
-			type: "string",
-			description:
-				"Threat Signals article title; null for historical provenance without a stored title.",
-		})
-		.option("tags", {
-			type: "string",
-			array: true,
-			description: "The tags field",
-		})
-		.option("target-country", {
-			type: "string",
-			description: "The targetCountry field",
-		})
-		.option("target-industry", {
-			type: "string",
-			description: "The targetIndustry field",
-		})
-		.option("tlp", { type: "string", description: "The tlp field" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		})
 		.check((argv) => {
 			const groupSet = [
 				"source-resource-id",
@@ -201,6 +197,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											attacker: argv["attacker"],
 											attackerCountry: argv["attacker-country"],
 											category: argv["category"],
+											datasetAttributes: parseJsonMap(
+												argv["dataset-attributes"],
+												"dataset-attributes"
+											),
 											datasetId: argv["dataset-id"],
 											date: argv["date"],
 											event: argv["event"],
@@ -227,7 +227,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											targetIndustry: argv["target-industry"],
 											tlp: argv["tlp"],
 										},
-										[["raw", "data"]]
+										[["datasetAttributes"], ["raw", "data"]]
 									),
 					});
 					return;
@@ -259,6 +259,10 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						attacker: argv["attacker"],
 						attackerCountry: argv["attacker-country"],
 						category: argv["category"],
+						datasetAttributes: parseJsonMap(
+							argv["dataset-attributes"],
+							"dataset-attributes"
+						),
 						datasetId: argv["dataset-id"],
 						date: argv["date"],
 						event: argv["event"],
@@ -282,7 +286,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						targetIndustry: argv["target-industry"],
 						tlp: argv["tlp"],
 					},
-					[["raw", "data"]]
+					[["datasetAttributes"], ["raw", "data"]]
 				);
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })

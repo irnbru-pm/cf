@@ -14,6 +14,7 @@ import {
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { validateBodyUnions } from "#lib/body-unions.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { finiteNumber } from "#lib/input-validation.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
@@ -21,60 +22,72 @@ import { withProgress } from "#lib/progress.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 ai-gateway gateways providers create <gateway-id>\n\nStores an upstream AI provider API key for an AI Gateway in the Secrets Store configured on the gateway, with an optional rate limit. Pass `secret` to store a new key, or omit it to use an existing Secrets Store secret. For aws-bedrock, pass `aws_role` instead to have AI Gateway assume an IAM role in your AWS account."
-		)
-		.positional("gateway-id", {
-			type: "string",
-			description: "Unique identifier of the AI Gateway within the account.",
-			demandOption: true,
-		})
-		.option("alias", { type: "string", description: "The alias field" })
-		.option("aws-role-role-arn", {
-			type: "string",
-			description:
-				"ARN of the IAM role in your AWS account that AI Gateway assumes for requests. The role's trust policy must allow AI Gateway as the returned OIDC fields describe.",
-		})
-		.option("aws-role-sts-region", {
-			type: "string",
-			description:
-				"AWS region whose STS endpoint AI Gateway calls to assume the role. STS must be active for this region in your account. It does not set the Bedrock region.",
-		})
-		.option("default-config", {
-			type: "boolean",
-			description: "The default_config field",
-		})
-		.option("provider-slug", {
-			type: "string",
-			description:
-				"The provider the key is for, such as `openai`. On a gateway whose `secret_name_format` is `internal_id`, a custom provider's keys are stored under its `id`, not `custom-<slug>`.",
-		})
-		.option("rate-limit", {
-			type: "number",
-			description: "The rate_limit field",
-		})
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 ai-gateway gateways providers create <gateway-id>\n\nStores an upstream AI provider API key for an AI Gateway in the Secrets Store configured on the gateway, with an optional rate limit. Pass `secret` to store a new key, or omit it to use an existing Secrets Store secret. For aws-bedrock, pass `aws_role` instead to have AI Gateway assume an IAM role in your AWS account."
+			)
+			.positional("gateway-id", {
+				type: "string",
+				description: "Unique identifier of the AI Gateway within the account.",
+				demandOption: true,
+			}),
+		{
+			alias: { type: "string", description: "The alias field" },
+			"aws-role-identity-tracking": {
+				type: "boolean",
+				description:
+					"Whether AI Gateway tells AWS who made each request. When on, AI Gateway assumes the role a second time with the request's identity as source identity and session tags, so CloudTrail and cost reports show each user. This needs the trust policy to let the role assume itself. When off, every request uses the session named in `role_session_name`. Defaults to on.",
+			},
+			"aws-role-role-arn": {
+				type: "string",
+				description:
+					"ARN of the IAM role in your AWS account that AI Gateway assumes for requests. The role's trust policy must allow AI Gateway as the returned OIDC fields describe.",
+			},
+			"aws-role-source-identity": {
+				type: "string",
+				description:
+					"The source identity and session name that AI Gateway sends AWS when the Cloudflare Access principal is a user: the user's ID (`uuid`) or email address (`email`). When the principal is a service token, AI Gateway sends its common name (the Client ID) instead. A value longer than 64 characters is cut to 64. A user value with characters that AWS does not accept is replaced by the user's ID. Defaults to `uuid`.",
+				choices: ["uuid", "email"],
+			},
+			"aws-role-sts-region": {
+				type: "string",
+				description:
+					"AWS region whose STS endpoint AI Gateway calls to assume the role. STS must be active for this region in your account. It does not set the Bedrock region.",
+			},
+			"default-config": {
+				type: "boolean",
+				description: "The default_config field",
+			},
+			"provider-slug": {
+				type: "string",
+				description:
+					"The provider the key is for, such as `openai`. On a gateway whose `secret_name_format` is `internal_id`, a custom provider's keys are stored under its `id`, not `custom-<slug>`.",
+			},
+			"rate-limit": { type: "number", description: "The rate_limit field" },
+			"rate-limit-period": {
+				type: "number",
+				description: "The rate_limit_period field",
+			},
+			secret: {
+				type: "string",
+				description:
+					"Provider API key to store in the Secrets Store configured on the gateway, under the name the response's `secret_name` gives. Omit it to use a secret already stored under that name.",
+			},
+			"secret-id": { type: "string", description: "The secret_id field" },
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	)
 		.coerce("rate-limit", finiteNumber("--rate-limit"))
-		.option("rate-limit-period", {
-			type: "number",
-			description: "The rate_limit_period field",
-		})
-		.coerce("rate-limit-period", finiteNumber("--rate-limit-period"))
-		.option("secret", {
-			type: "string",
-			description:
-				"Provider API key to store in the Secrets Store configured on the gateway, under the name the response's `secret_name` gives. Omit it to use a secret already stored under that name.",
-		})
-		.option("secret-id", { type: "string", description: "The secret_id field" })
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+		.coerce("rate-limit-period", finiteNumber("--rate-limit-period"));
 }
 
 type Args = InferArgs<typeof builder>;
@@ -89,7 +102,9 @@ const bodyUnions: Parameters<typeof validateBodyUnions>[1] = [
 					aws_role: {
 						type: "object",
 						properties: {
+							identity_tracking: { type: "boolean" },
 							role_arn: { type: "string" },
+							source_identity: { enum: ["uuid", "email"] },
 							sts_region: { type: "string" },
 						},
 						required: ["role_arn", "sts_region"],
@@ -120,7 +135,15 @@ const bodyUnions: Parameters<typeof validateBodyUnions>[1] = [
 		],
 		flags: [
 			{ path: ["alias"], name: "--alias" },
+			{
+				path: ["aws_role", "identity_tracking"],
+				name: "--aws-role-identity-tracking",
+			},
 			{ path: ["aws_role", "role_arn"], name: "--aws-role-role-arn" },
+			{
+				path: ["aws_role", "source_identity"],
+				name: "--aws-role-source-identity",
+			},
 			{ path: ["aws_role", "sts_region"], name: "--aws-role-sts-region" },
 			{ path: ["default_config"], name: "--default-config" },
 			{ path: ["provider_slug"], name: "--provider-slug" },
@@ -141,7 +164,12 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			{
 				command: "ai-gateway gateways providers create",
 				classification: {
-					safeFlags: ["default-config", "dry-run"],
+					safeFlags: [
+						"aws-role-identity-tracking",
+						"aws-role-source-identity",
+						"default-config",
+						"dry-run",
+					],
 				} satisfies ArgClassification<Args>,
 			},
 			argv as Record<string, unknown>,
@@ -163,7 +191,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 										compactBody({
 											alias: argv["alias"],
 											aws_role: {
+												identity_tracking: argv["aws-role-identity-tracking"],
 												role_arn: argv["aws-role-role-arn"],
+												source_identity: argv["aws-role-source-identity"],
 												sts_region: argv["aws-role-sts-region"],
 											},
 											default_config: argv["default-config"],
@@ -202,7 +232,9 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					alias: argv["alias"],
 					aws_role: {
+						identity_tracking: argv["aws-role-identity-tracking"],
 						role_arn: argv["aws-role-role-arn"],
+						source_identity: argv["aws-role-source-identity"],
 						sts_region: argv["aws-role-sts-region"],
 					},
 					default_config: argv["default-config"],

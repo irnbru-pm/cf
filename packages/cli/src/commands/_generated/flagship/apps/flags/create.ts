@@ -18,6 +18,7 @@ import {
 	parseObjectArray,
 } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
+import { commandOptions } from "#lib/file-options.js";
 import { LOCAL_ACCOUNT_ID } from "#lib/local.js";
 import { formatOutput } from "#lib/output.js";
 import { withProgress } from "#lib/progress.js";
@@ -25,66 +26,75 @@ import { promptForRequiredField } from "#lib/prompt.js";
 import { runWithTelemetry } from "#lib/telemetry/index.js";
 
 function builder(yargs: Argv<CommonYargsOptions>) {
-	return yargs
-		.usage(
-			"$0 flagship apps flags create <app-id>\n\nCreates a flag. Returns 409 if the key already exists. `type` is always inferred from variation values; legacy request-side values are ignored. Optional `metadata` can be attached at creation."
-		)
-		.positional("app-id", {
-			type: "string",
-			description: "Flagship app ID returned when the app was created.",
-			demandOption: true,
-		})
-		.option("default-variation", {
-			type: "string",
-			description:
-				"Variation the API serves when the flag is off, or when it's on but no rule matches the context. Must be a key in `variations`.",
-		})
-		.option("description", {
-			type: "string",
-			description:
-				"Optional operator-facing description. It does not affect flag evaluation.",
-		})
-		.option("enabled", {
-			type: "boolean",
-			description:
-				"When false, the flag bypasses all rules and always serves `default_variation`.",
-		})
-		.option("key", {
-			type: "string",
-			description:
-				"Unique identifier for the flag within an app. Used in all evaluation and SDK calls.",
-		})
-		.option("metadata", {
-			type: "string",
-			description:
-				'Key-value metadata associated with the flag. `null` or an empty object clears existing metadata; omission semantics depend on the endpoint (PUT clears it, PATCH preserves it). Provide as a JSON object. Shape: {"<key>": (boolean | string | number)}.',
-		})
-		.option("rules", {
-			type: "string",
-			description:
-				'Targeting rules evaluated in ascending `priority`; the first matching rule wins. An empty array means the flag always serves `default_variation`. Provide as a JSON array of objects. Shape: [{"conditions": [{...}], "priority": number, "serve_variation": string, "rollout"?: {...}}]. ? marks optional keys.',
-		})
-		.option("type", {
-			type: "string",
-			description:
-				"Deprecated compatibility field. Omit it; the API ignores this value and infers the type from the flag's variations.",
-			deprecated: true,
-			choices: ["boolean", "string", "number", "json"],
-		})
-		.option("variations", {
-			type: "string",
-			description:
-				'Map of variation name to value. All values share the same type (boolean, string, number, or JSON object/array), and each serialized value stays within 10KB. Provide as a JSON object. Shape: {"<key>": (string | number | boolean | ...more)}.',
-		})
-		.option("dry-run", {
-			type: "boolean",
-			description: "Validate and show what would happen without executing",
-			default: false,
-		})
-		.option("body", {
-			type: "string",
-			description: "Raw JSON request body (bypasses individual flags)",
-		});
+	return commandOptions(
+		yargs
+			.usage(
+				"$0 flagship apps flags create <app-id>\n\nCreates a flag. Returns 409 if the key already exists. `type` is always inferred from variation values; legacy request-side values are ignored. Optional `metadata` can be attached at creation, and `public: true` lets anyone evaluate the flag without credentials, on the `/public/evaluate` and `/public/ofrep` routes only."
+			)
+			.positional("app-id", {
+				type: "string",
+				description: "Flagship app ID returned when the app was created.",
+				demandOption: true,
+			}),
+		{
+			"default-variation": {
+				type: "string",
+				description:
+					"Variation the API serves when the flag is off, or when it's on but no rule matches the context. Must be a key in `variations`.",
+			},
+			description: {
+				type: "string",
+				description:
+					"Optional operator-facing description. It does not affect flag evaluation.",
+			},
+			enabled: {
+				type: "boolean",
+				description:
+					"When false, the flag bypasses all rules and always serves `default_variation`.",
+			},
+			key: {
+				type: "string",
+				description:
+					"Unique identifier for the flag within an app. Used in all evaluation and SDK calls.",
+			},
+			metadata: {
+				type: "string",
+				description:
+					'Key-value metadata associated with the flag. `null` or an empty object clears existing metadata; omission semantics depend on the endpoint (PUT clears it, PATCH preserves it). Provide as a JSON object. Shape: {"<key>": (boolean | string | number)}.',
+			},
+			public: {
+				type: "boolean",
+				description:
+					"When true, anyone who knows the account, app, and flag key can evaluate this flag without credentials, including from a browser, on the `/public/evaluate` and `/public/ofrep` routes. The regular `/evaluate` routes still require auth. Only the evaluation result and flag metadata are exposed; rules stay private. Defaults to false; omission semantics depend on the endpoint (PUT makes the flag private, PATCH preserves it).",
+			},
+			rules: {
+				type: "string",
+				description:
+					'Targeting rules evaluated in ascending `priority`; the first matching rule wins. An empty array means the flag always serves `default_variation`. Provide as a JSON array of objects. Shape: [{"conditions": [{...}], "priority": number, "serve_variation": string, "rollout"?: {...}}]. ? marks optional keys.',
+			},
+			type: {
+				type: "string",
+				description:
+					"Deprecated compatibility field. Omit it; the API ignores this value and infers the type from the flag's variations.",
+				deprecated: true,
+				choices: ["boolean", "string", "number", "json"],
+			},
+			variations: {
+				type: "string",
+				description:
+					'Map of variation name to value. All values share the same type (boolean, string, number, or JSON object/array), and each serialized value stays within 10KB. Provide as a JSON object. Shape: {"<key>": (string | number | boolean | ...more)}.',
+			},
+			"dry-run": {
+				type: "boolean",
+				description: "Validate and show what would happen without executing",
+				default: false,
+			},
+			body: {
+				type: "string",
+				description: "Raw JSON request body (bypasses individual flags)",
+			},
+		}
+	);
 }
 
 type Args = InferArgs<typeof builder>;
@@ -98,7 +108,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 			{
 				command: "flagship apps flags create",
 				classification: {
-					safeFlags: ["enabled", "type", "dry-run"],
+					safeFlags: ["enabled", "public", "type", "dry-run"],
 				} satisfies ArgClassification<Args>,
 			},
 			argv as Record<string, unknown>,
@@ -157,6 +167,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 											enabled: argv["enabled"],
 											key: argv["key"],
 											metadata: parseJsonMap(argv["metadata"], "metadata"),
+											public: argv["public"],
 											rules: parseObjectArray(argv["rules"], "rules"),
 											type: argv["type"],
 											variations: parseJsonMap(
@@ -202,6 +213,7 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						enabled: argv["enabled"],
 						key: argv["key"],
 						metadata: parseJsonMap(argv["metadata"], "metadata"),
+						public: argv["public"],
 						rules: parseObjectArray(argv["rules"], "rules"),
 						type: argv["type"],
 						variations: parseJsonMap(argv["variations"], "variations", true),
