@@ -86054,7 +86054,7 @@
 					"name": "force",
 					"type": "boolean",
 					"required": false,
-					"description": "Run even if the Git worktree is not clean",
+					"description": "Skip setup's questions and use the detected settings",
 					"default": false
 				}
 			]
@@ -88646,7 +88646,7 @@
 			"command": "cf o11y agents traces events",
 			"name": "events",
 			"fullPath": ["o11y", "agents", "traces", "events"],
-			"description": "Returns a page of a Trace's Agent spans (invoke_agent, chat, execute_tool) and their events, newest first. Trace and span IDs are the same as in the Worker's trace, and each span's parentSpanId links it into the Agent tree. Searches the full 7-day retention unless from or to narrow it. Continue with result_info.cursors.after; one page may not hold the whole tree.",
+			"description": "Returns a page of a Trace's Agent spans (invoke_agent, chat, execute_tool), its MCP client spans and their events, newest first. The Trace's summary doesn't count MCP client spans that aren't Agent spans, such as initialize. Trace and span IDs are the same as in the Worker's trace, and a span's parentSpanId links it into the Agent tree when its parent is among these spans. A span whose parent is elsewhere is a root, such as an Agent run started inside an MCP server's tool. Searches the full 7-day retention unless from or to narrow it. Continue with result_info.cursors.after; one page may not hold the whole tree.",
 			"summary": "List Agent Trace events",
 			"usage": "cf o11y agents traces events <traceId> [options]",
 			"arguments": [
@@ -99303,8 +99303,9 @@
 					"name": "source-type",
 					"type": "string",
 					"required": false,
-					"description": "Type of source",
+					"description": "Variant descriptions:\n- `images`, `kv`, `r2`, `superSlurper`, `vectorize`, `workersAi.model`, `workersBuilds.worker`, `workers.script`, `workflows.workflow`: Type of source",
 					"enum": [
+						"browserRun",
 						"images",
 						"kv",
 						"r2",
@@ -137007,6 +137008,18 @@
 					"description": "The uploaded root CA certificate. Responses return the certificates as Cloudflare stores them, re-encoded as PEM, not byte for byte as uploaded. Each certificate block ends with a newline, base64 lines are wrapped at 64 characters, text between blocks is dropped, and a chain may be reordered. Compare certificates by their decoded content rather than as strings."
 				},
 				{
+					"name": "geo-key-policy-region",
+					"type": "string",
+					"required": false,
+					"description": "Region to restrict the private key to. Use a `region_key` returned by the [List Zero Trust regions endpoint](/api/resources/zero_trust/subresources/regions/methods/list/)."
+				},
+				{
+					"name": "geo-key-policy-use-case",
+					"type": "string",
+					"required": false,
+					"description": "Use-case identifier for the key-wrapping policy. Use `gateway` for a Gateway inspection CA."
+				},
+				{
 					"name": "name",
 					"type": "string",
 					"required": false,
@@ -137016,7 +137029,7 @@
 					"name": "private-key",
 					"type": "string",
 					"required": false,
-					"description": "The private key for the certificate. This field is only needed for specific use cases such as using a custom certificate with Zero Trust's block page."
+					"description": "The private key for the certificate. Required for leaf certificates (`ca: false`) and whenever `geo_key_policy` is provided. Also needed for specific use cases such as using a custom certificate with Zero Trust's block page."
 				},
 				{
 					"name": "dry-run",

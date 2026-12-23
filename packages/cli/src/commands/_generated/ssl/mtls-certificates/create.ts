@@ -6,11 +6,7 @@ import type { ArgClassification } from "#lib/telemetry/index.js";
  * @generated from apis/overlays/ssl.ts
  */
 import type { Argv, CommandModule } from "yargs";
-import {
-	createCommandClient,
-	getAccountId,
-	resolveAccountIdSilent,
-} from "#lib/auth.js";
+import { createCommandClient, getAccountId } from "#lib/auth.js";
 import { compactBody, parseBody } from "#lib/body-parser.js";
 import { formatDryRun } from "#lib/dry-run.js";
 import { commandOptions } from "#lib/file-options.js";
@@ -36,6 +32,16 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description:
 					"The uploaded root CA certificate. Responses return the certificates as Cloudflare stores them, re-encoded as PEM, not byte for byte as uploaded. Each certificate block ends with a newline, base64 lines are wrapped at 64 characters, text between blocks is dropped, and a chain may be reordered. Compare certificates by their decoded content rather than as strings.",
 			},
+			"geo-key-policy-region": {
+				type: "string",
+				description:
+					"Region to restrict the private key to. Use a `region_key` returned by the [List Zero Trust regions endpoint](/api/resources/zero_trust/subresources/regions/methods/list/).",
+			},
+			"geo-key-policy-use-case": {
+				type: "string",
+				description:
+					"Use-case identifier for the key-wrapping policy. Use `gateway` for a Gateway inspection CA.",
+			},
 			name: {
 				type: "string",
 				description:
@@ -44,7 +50,7 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 			"private-key": {
 				type: "string",
 				description:
-					"The private key for the certificate. This field is only needed for specific use cases such as using a custom certificate with Zero Trust's block page.",
+					"The private key for the certificate. Required for leaf certificates (`ca: false`) and whenever `geo_key_policy` is provided. Also needed for specific use cases such as using a custom certificate with Zero Trust's block page.",
 			},
 			"dry-run": {
 				type: "boolean",
@@ -56,7 +62,23 @@ function builder(yargs: Argv<CommonYargsOptions>) {
 				description: "Raw JSON request body (bypasses individual flags)",
 			},
 		}
-	);
+	).check((argv) => {
+		const groupSet = ["geo-key-policy-region", "geo-key-policy-use-case"].some(
+			(k) => argv[k] !== undefined
+		);
+		if (!argv.body && groupSet) {
+			const missing = [
+				"geo-key-policy-region",
+				"geo-key-policy-use-case",
+			].filter((k) => argv[k] === undefined);
+			if (missing.length > 0) {
+				throw new Error(
+					`${missing.map((m) => "--" + m).join(", ")} ${missing.length === 1 ? "is" : "are"} required when any --geo-key-policy-* flag is set`
+				);
+			}
+		}
+		return true;
+	});
 }
 
 type Args = InferArgs<typeof builder>;
@@ -88,40 +110,31 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 						);
 					}
 				};
-				if (argv.dryRun) {
-					if (argv.body === undefined) {
-						await resolveRequiredFields();
-					}
-					const __cfDryRunAccountId = await resolveAccountIdSilent();
-					await formatDryRun({
-						command: "cf ssl mtls-certificates create",
-						local: argv.local,
-						persistTo: argv["persist-to"],
-						method: "POST",
-						url: `https://api.cloudflare.com/client/v4/accounts/${__cfDryRunAccountId ?? "<account-id>"}/mtls_certificates`,
-						pathParams: {},
-						bodyKind: "json",
-						body:
-							argv.body !== undefined
-								? parseBody(argv.body)
-								: compactBody({
-										ca: argv["ca"],
-										certificates: argv["certificates"],
-										name: argv["name"],
-										private_key: argv["private-key"],
-									}),
-						sensitiveBodyPaths: [["private_key"]],
-					});
-					return;
-				}
 				const parsedBody =
 					argv.body !== undefined ? parseBody(argv.body) : undefined;
 				const client = await createCommandClient(argv);
-				const accountId = argv.local ? LOCAL_ACCOUNT_ID : await getAccountId();
+				const accountId = argv.local
+					? LOCAL_ACCOUNT_ID
+					: await getAccountId({ dryRun: argv.dryRun });
 				argv.accountId = accountId;
 
 				if (argv.body !== undefined) {
 					const bodyData = parsedBody;
+					if (argv.dryRun) {
+						await formatDryRun({
+							command: "cf ssl mtls-certificates create",
+							local: argv.local,
+							persistTo: argv["persist-to"],
+							method: "POST",
+							pathParams: {},
+							request: client.prepare(operation, {
+								body: bodyData,
+								account_id: accountId,
+							}),
+							sensitiveBodyPaths: [["private_key"]],
+						});
+						return;
+					}
 					const result = await withProgress(`Creating`, async () =>
 						client.send(operation, { body: bodyData, account_id: accountId })
 					);
@@ -134,9 +147,28 @@ const command: CommandModule<CommonYargsOptions, Args> = {
 				const bodyData = compactBody({
 					ca: argv["ca"],
 					certificates: argv["certificates"],
+					geo_key_policy: {
+						region: argv["geo-key-policy-region"],
+						use_case: argv["geo-key-policy-use-case"],
+					},
 					name: argv["name"],
 					private_key: argv["private-key"],
 				});
+				if (argv.dryRun) {
+					await formatDryRun({
+						command: "cf ssl mtls-certificates create",
+						local: argv.local,
+						persistTo: argv["persist-to"],
+						method: "POST",
+						pathParams: {},
+						request: client.prepare(operation, {
+							body: bodyData,
+							account_id: accountId,
+						}),
+						sensitiveBodyPaths: [["private_key"]],
+					});
+					return;
+				}
 				const result = await withProgress(`Creating`, async () =>
 					client.send(operation, { body: bodyData, account_id: accountId })
 				);
