@@ -12,7 +12,7 @@ cd "$tmp/project"
 echo 'throw Error("project code ran")' | tee node_modules/cf/bin/cf cloudflare.config.ts preload.cjs >/dev/null
 echo 'CLOUDFLARE_API_TOKEN=fixture' > .env
 export NODE_OPTIONS="--require=$PWD/preload.cjs" CLOUDFLARE_API_TOKEN=fixture
-[[ $("$cf" --version) == 1.3.0+bru.1 ]]
+[[ $("$cf" --version) == 1.4.0+bru.1 ]]
 "$cf" zones list --dry-run | grep 'api.cloudflare.com/client/v4/zones' >/dev/null
 "$cf" zones delete --zone 0123456789abcdef0123456789abcdef --dry-run | grep DELETE >/dev/null
 # Exercise the launcher's unavailable-helper path independently of the host's installed helper.
